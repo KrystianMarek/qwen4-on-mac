@@ -8,7 +8,7 @@ This file provides guidance to any agent working in this repository — Claude C
 
 ## Project Overview
 
-**qwen4-on-mac** is a benchmarking, tuning, and evaluation repository for running the latest **Qwen4** models (starting with `Qwen4-35B-A3B`) locally on this MacBook Pro (**Apple M5 Max, 18 CPU / 40 GPU cores, 128 GB unified memory, ~614 GB/s, Metal 4, macOS 27.2.1**). Its goal is to find and maintain the empirical sweet spot between inference throughput (`tok/s` prefill and decode, TTFT, prefix-cache reuse, concurrency) and model quality (quantization fidelity, `reasoning_effort`, tool calling, and real coding tasks) across macOS inference engines (oMLX, llama.cpp, Ollama, Splash, Kapitsa, and future releases such as TensorFold Metal or mlx-lm).
+**qwen4-on-mac** is a benchmarking, tuning, and evaluation repository for running the latest **Qwen4** models (starting with `Qwen4-35B-A3B`) locally on this MacBook Pro (**Apple M5 Max, 18 CPU / 40 GPU cores, 128 GB unified memory, ~614 GB/s, Metal 4, macOS 27.2.1**). Its goal is to find and maintain the empirical sweet spot between inference throughput (`tok/s` prefill and decode, TTFT, prefix-cache reuse, concurrency) and model quality (quantization fidelity, `reasoning_effort`, tool calling, and real coding tasks) across shortlisted macOS inference engines (oMLX, mlx-serve, Splash, TensorFold Metal, llama.cpp, and Tier 2 watchlist engines such as Kapitsa or NukeTorch).
 
 **Primary language / runtime:** Python 3 (`uv`), Bash, Markdown (`doc/` LLM Wiki)
 **Package manager:** `uv` (Python; never bare `pip`), Homebrew (`brew` for macOS inference engines)
@@ -280,7 +280,7 @@ This project **embraces git worktrees** to enable parallel agent work on indepen
 ## Development Conventions
 
 - **Python & tooling:** Use `uv` for any Python virtual environments, dependency management, or tool execution — never bare `pip`. Keep standalone benchmark harnesses (such as `bench/openai-bench.py`) standard-library-only when practical so they run anywhere without environment friction.
-- **Inference engines:** Install macOS engines via Homebrew (`brew`) or documented upstream release binaries; record exact versions (`omlx`, `llama-server`, `ollama`, `splash`, macOS build) with every benchmark run. Never commit model weights (`*.gguf`, `*.safetensors`) or large cache artifacts to git.
+- **Inference engines:** Install macOS engines via Homebrew (`brew`) or documented upstream release binaries; record exact versions (`omlx`, `mlx-serve`, `splash`, `tensorfold-native`, `llama-server`, macOS build) with every benchmark run. Never commit model weights (`*.gguf`, `*.safetensors`) or large cache artifacts to git.
 - **Linting & formatting:** `pre-commit` enforces `pre-commit-hooks`, `ruff` (`ruff-check` + `ruff-format`), `markdownlint` (`.markdownlint.yaml`), and `shellcheck`. No commit lands without hooks passing; never bypass hooks with `--no-verify`.
 - **Benchmarking discipline:**
   - Run one inference engine at a time with no competing GPU load, plugged in, lid open, and consistent macOS Energy Mode.

@@ -13,6 +13,11 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-06] ingest | Refreshed macOS Qwen4 runner shortlist (dropped Ollama, shortlisted TensorFold & mlx-serve)
+
+- Captured 2026-12-06 web cross-check in [doc/sources/2026-12-06-web-macos-runners-landscape.md](sources/2026-12-06-web-macos-runners-landscape.md): TensorFold `v1.3.10` now serves `Qwen4-35B-A3B-TFQ-Ultra-4.50bpw` natively on Metal (released Dec 5), `mlx-serve v26.12.2` added M5 NAX kernels beating `oMLX` on prefill/TTFT/cache/8-user concurrency, `Splash 1.7.7` added end-of-reply agent caching, and `gitmlxbench` uncovered a coding-agent reasoning-runaway divergence between `oMLX` and `llama.cpp`.
+- Dropped `Ollama` from Cycle 1 and updated [doc/benchmarks/qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md), [doc/considerations/tok-s-vs-quality-tradeoffs.md](considerations/tok-s-vs-quality-tradeoffs.md), [doc/overview.md](overview.md), [doc/goals.md](goals.md), [doc/status.md](status.md), [doc/index.md](index.md), [AGENTS.md](../AGENTS.md), and `bd` tickets `q4m-baseline-{engines,speed,quality}`.
+
 ## [2026-12-05] ingest | Baseline Qwen4-on-Mac research imported from spocks-research-desk
 
 - Copied `spocks-research-desk/topics/self-hosting-llms-on-mac/README.md` verbatim into [doc/sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md) and captured related topic pointers in [doc/sources/2026-12-04-spocks-research-desk-related-notes.md](sources/2026-12-04-spocks-research-desk-related-notes.md).

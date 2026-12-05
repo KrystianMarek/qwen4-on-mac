@@ -4,18 +4,16 @@ Current progress snapshot — the narrative complement to `bd status`. Refresh o
 any status change and during each [wiki-lint](runbooks/wiki-lint.md) pass. For
 the live work queue, run `bd ready` and `bd status`.
 
-_Last updated: 2026-12-05_
+_Last updated: 2026-12-06_
 
 ## In progress
 
-- _none yet — ready to start `q4m-baseline-engines`_
+- _none yet — ready to start `q4m-baseline-engines` with refreshed Tier 1 shortlist_
 
 ## Done recently
 
-- Initialized `qwen4-on-mac` using `ai-assisted-development` (`adopt.sh`), pinned `.pre-commit-config.yaml` (incl. `ruff`, `markdownlint`, `shellcheck`), configured `bd` with prefix `q4m` and remote `git+ssh://git@git.gocy.org/internal/qwen4-on-mac.git`.
-- Imported baseline Qwen4-on-Mac research from `spocks-research-desk` into [doc/sources/](sources/README.md) and [`bench/openai-bench.py`](../bench/openai-bench.py).
-- Synthesized initial [Tok/s vs quality trade-offs](considerations/tok-s-vs-quality-tradeoffs.md) and [M5 Max benchmark protocol](benchmarks/qwen4-m5-max-protocol.md).
-- Opened initial epic `q4m-baseline` with four dependency-linked tasks (`q4m-baseline-engines` -> `q4m-baseline-speed` & `q4m-baseline-quality` -> `q4m-baseline-pareto`).
+- **2026-12-06:** Refreshed macOS runner shortlist from primary sources ([2026-12-06-web-macos-runners-landscape.md](sources/2026-12-06-web-macos-runners-landscape.md)): dropped Ollama, shortlisted **`TensorFold v1.3.10+`** (native Metal `TFQ-Ultra-4.50bpw` shipped Dec 5) and **`mlx-serve v26.12.2+`** (M5 NAX kernels), bumped **`Splash`** to `1.7.7+`, and incorporated the `gitmlxbench` coding-agent reliability finding (`oMLX` vs `llama.cpp`) into our protocol and `bd` tickets.
+- **2026-12-05:** Initialized `qwen4-on-mac` from `ai-assisted-development`, imported `spocks-research-desk` baseline research and [`bench/openai-bench.py`](../bench/openai-bench.py), and opened epic `q4m-baseline`.
 
 ## Blocked / waiting
 
@@ -24,9 +22,9 @@ _Last updated: 2026-12-05_
 
 ## Next up
 
-1. Claim `q4m-baseline-engines`: install `oMLX`, `llama.cpp`, `Ollama`, and `Splash` on this M5 Max 128 GB and verify OpenAI-compatible serving + tool calling + `reasoning_effort` pass-through.
+1. Claim `q4m-baseline-engines`: install `oMLX 0.8.5+`, `mlx-serve v26.12.2+`, `Splash 1.7.7+`, `TensorFold v1.3.10+` (`TFQ-Ultra-4.50bpw`), and `llama.cpp b12969+` on this M5 Max 128 GB and verify OpenAI-compatible serving, tool calling, and `reasoning_effort` pass-through.
 2. Execute `q4m-baseline-speed` using [`bench/openai-bench.py`](../bench/openai-bench.py) per [qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md).
-3. Execute `q4m-baseline-quality` to measure real coding/tool/reasoning quality across the finalist quants and settings.
+3. Execute `q4m-baseline-quality` to measure real coding, tool-calling, and coding-agent termination quality across the finalists.
 
 ## Related
 

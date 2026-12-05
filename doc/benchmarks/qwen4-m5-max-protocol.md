@@ -1,6 +1,6 @@
 # Qwen4-35B-A3B on M5 Max 128 GB — Benchmark & Quality Protocol
 
-Defines the standardized measurement protocol for locating the Tok/s vs model quality Pareto frontier on this machine. Derived from the baseline research in [2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](../sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md) and executed via [`bench/openai-bench.py`](../../bench/openai-bench.py).
+Defines the standardized measurement protocol for locating the Tok/s vs model quality Pareto frontier on this machine. Synthesized from [2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](../sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md) and the [2026-12-06 macOS runners cross-check](../sources/2026-12-06-web-macos-runners-landscape.md), and executed via [`bench/openai-bench.py`](../../bench/openai-bench.py).
 
 ## Machine Baseline
 
@@ -8,21 +8,27 @@ Record these fields in every dated benchmark report (`doc/benchmarks/YYYY-MM-DD-
 
 - **Machine:** MacBook Pro (`Mac17,6`), Apple M5 Max (18 CPU / 40 GPU cores, 128 GB unified memory, ~614 GB/s)
 - **OS:** macOS 27.2.1 (check `sw_vers` per run)
-- **Power / thermals:** plugged in, lid open, macOS Energy Mode recorded, no competing GPU apps; optional `sudo powermetrics --samplers gpu_power,thermal -i 5000` for sustained runs
+- **Power / thermals:** plugged in, lid open, macOS Energy Mode recorded, no competing GPU apps; log chip/GPU power and thermals via `macmon` (`brew install macmon`, no `sudo` needed) or `sudo powermetrics --samplers gpu_power,thermal -i 5000`
 - **Software versions:** exact engine version / git commit, checkpoint Hugging Face repo + revision, MTP/drafter toggle, KV cache and prefill settings
 
-## Candidate Matrix (Cycle 1)
+## Candidate Matrix (Cycle 1 — Shortlisted Tier 1)
 
-| Priority | Engine | Checkpoint / Quant | Speculative Decoding | Notes |
+Ollama is explicitly excluded (flat concurrency scaling and lower single-user throughput than native Metal/MLX engines).
+
+| Priority | Engine | Checkpoint / Quant | Speculative Decoding | Why Shortlisted |
 |---:|---|---|---|---|
-| 1 | oMLX 0.8.5+ | `mlx-community/Qwen4-35B-A3B-oQ6e-mtp` | Lightning MTP on | Default quality-first candidate |
-| 2 | oMLX 0.8.5+ | `mlx-community/Qwen4-35B-A3B-oQ4e-mtp` | Lightning MTP on | Speed-first candidate |
-| 3 | oMLX 0.8.5+ | `mlx-community/Qwen4-35B-A3B-oQ8e-mtp` | Lightning MTP on | High-precision reference anchor inside 128 GB |
-| 4 | `llama.cpp` (b12969+) | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL` | `draft-mtp` (`n-max 2`) | Scriptable fallback, documented KLD |
-| 5 | `llama.cpp` (b12969+) | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL` | `draft-mtp` (`n-max 2`) | GGUF speed comparison |
-| 6 | Ollama 0.40.21+ | `qwen4:35b-a3b-nvfp4` | MLX runner + MTP | Zero-effort baseline |
-| 7 | Splash 1.7.6+ | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M` (or MLX) | RadixArk DFlash2 | Test DFlash2 speedup and greedy fidelity |
-| Control | oMLX 0.8.5+ | `oQ6e-mtp` | MTP off | Measures net MTP gain on this hardware |
+| 1 | **`oMLX` 0.8.5+** | `mlx-community/Qwen4-35B-A3B-oQ8e-mtp`, `-oQ6e-mtp`, `-oQ4e-mtp` | Lightning MTP on | Established M5 Max 128 GB baseline (147 tok/s decode, 5,620 tok/s prefill on `oQ8e` in `gitmlxbench`); tiered RAM+SSD KV cache |
+| 2 | **`mlx-serve` v26.12.2+** | Same `oQ8e-mtp` / `oQ6e-mtp` / `oQ4e-mtp` (and optionally Unsloth GGUF via `--mlx-gguf`) | MTP on (`--ple-gpu`) | Dedicated M5 NAX kernels; beat `oMLX 0.8.5` on M5 Ultra 10k prefill (+12%), TTFT, warm cache turn (3.3x), and 8-user throughput (+31%) |
+| 3 | **`Splash` 1.7.7+** | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL` / `UD-Q4_K_M` (and MLX) | RadixArk DFlash2 | Automatic DFlash2 drafting (community M5 Max reports up to 232–326 tok/s) + v1.7.7 end-of-reply multi-turn agent cache |
+| 4 | **`TensorFold` v1.3.10+** (and `main` if needed) | `TensorFold/Qwen4-35B-A3B-TFQ-Ultra-4.50bpw` (`@76b5c11840`), optionally `TFQ-Pro-4.00bpw` and `main` `#6394` 8-bit MLX | Plain (`--no-drafts` in 1.3.10; re-test drafts when enabled) | Native Metal TFQ (`TFP6` zero-LUT pure-ALU); Q8-tier fidelity at 4.50 bpw (vendor KL `0.0233`, Top-1 `95.59%`), 100% RAM-resident on 128 GB; no public M5 Max tok/s numbers yet |
+| 5 | **`llama.cpp` (b12969+, source build)** | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL` / `UD-Q4_K_XL` (and `ggml-org` Q8_0) | `draft-mtp` (`n-max 2`) and `draft-dflash2` | Reproducible reference & agentic reliability anchor (scored 94 Aider / 91 hart vs oMLX 0 in `gitmlxbench`) |
+| Control | **`oMLX` 0.8.5+** | `oQ6e-mtp` | MTP off | Measures net MTP gain on this hardware |
+
+### Tier 2 Watchlist (Not Shortlisted for Cycle 1)
+
+- **`Kapitsa` 0.2.43+:** Supports Qwen4 MLX 4-bit with separated `reasoning_content`; no Qwen4 M5 Max benchmark yet — run as optional follow-up after Tier 1.
+- **`NukeTorch` 1.0.5:** Fast M5 Metal engine on Qwen3.6, but no Qwen4 support yet as of 2026-12-06.
+- **`mlx-lm`:** No Qwen4 release yet (draft PRs only, no MTP, slower decode).
 
 ## Speed Sweep Commands
 
@@ -45,7 +51,7 @@ python3 "$B" --url http://localhost:8000/v1 --model <id> \
 python3 "$B" --url http://localhost:8000/v1 --model <id> \
   --lengths 4096 --concurrency 1,2,4,8
 
-# 4. Prose prompt comparison (MTP acceptance differs sharply between code and prose)
+# 4. Prose prompt comparison (MTP / DFlash2 acceptance differs sharply between code and prose)
 python3 "$B" --url http://localhost:8000/v1 --model <id> \
   --lengths 1024,8192,32768 --max-tokens 256 --runs 3 \
   --filler-file <prose.txt> --task "Summarise the text above in 300 words." \
@@ -55,21 +61,23 @@ python3 "$B" --url http://localhost:8000/v1 --model <id> \
 Also record per candidate:
 
 - Cold model load time (first request after server start)
-- Peak unified memory footprint (`Activity Monitor` / `vmmap` / engine stats) at 1k and 131k
-- Verification that `reasoning_effort` passes through properly
-- Multi-turn cache hit rate with `preserve_thinking` on vs stripped
+- Peak unified memory footprint and chip power / energy per token (`macmon`) at 1k and 131k
+- Verification that `reasoning_effort` passes through properly (and whether thinking can be toggled on `TensorFold 1.3.10`)
+- Multi-turn prefix-cache hit rate with `preserve_thinking` on vs stripped
 
 ## Quality Evaluation Plan
 
-Speed alone is insufficient; pair top speed candidates (`oQ8e` vs `oQ6e` vs `oQ4e` vs `UD-Q6_K_XL` vs `UD-Q4_K_XL`, plus `reasoning_effort` `high` / `low` / `off` and INT8 activation prefill on/off) with:
+Speed alone is insufficient; pair top speed candidates (`oQ8e` / `oQ6e` / `oQ4e` on `oMLX` and `mlx-serve`, `TFQ-Ultra-4.50bpw` on `TensorFold`, `UD-Q6_K_XL` / `UD-Q4_K_XL` on `llama.cpp` and `Splash+DFlash2`, plus `reasoning_effort` `high` / `low` / `off` and INT8 activation prefill on/off) with:
 
 1. **Greedy equivalence / sanity check:** confirm MTP and DFlash2 produce token-identical greedy output vs plain decoding on fixed prompts.
-2. **Tool calling & structured output probe:** OpenAI function-calling schema compliance, valid JSON, non-empty argument extraction.
-3. **Real coding task battery:** ~20 repeatable coding/debugging/refactoring prompts scored objectively (tests pass / exact fixes) alongside wall-clock time-to-solution (incorporating thinking token count).
-4. **Long-context retrieval:** needle / cross-file reasoning checks at 32k and 128k context.
+2. **Tool calling & structured output probe:** OpenAI function-calling schema compliance, valid JSON, non-empty argument extraction, and abstention when no tool applies.
+3. **Coding-agent reasoning termination check:** explicitly test multi-turn coding-agent prompts where `gitmlxbench` observed `oMLX` exhausting the full 65,536-token reasoning budget without emitting code while `llama.cpp` succeeded (`Aider` 94 / `hart` 91).
+4. **Real coding task battery:** ~20 repeatable coding/debugging/refactoring prompts scored objectively (tests pass / exact fixes) alongside wall-clock time-to-solution (incorporating thinking token count).
+5. **Long-context retrieval:** needle / cross-file reasoning checks at 32k and 128k context.
 
 ## Related
 
 - [Tok/s vs quality trade-offs](../considerations/tok-s-vs-quality-tradeoffs.md)
-- [Primary baseline source](../sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md)
+- [2026-12-06 macOS runners cross-check](../sources/2026-12-06-web-macos-runners-landscape.md)
+- [Primary day-0 baseline source](../sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md)
 - [Benchmarks index](README.md) · [Goals](../goals.md) · [Status](../status.md)

@@ -10,7 +10,7 @@ Status: ✅ live · 🚧 stub / planned
 
 | Page | Summary | Status |
 |---|---|---|
-| [overview.md](overview.md) | High-level idea: Qwen4 on M5 Max 128 GB, baseline landscape, repo goals | ✅ |
+| [overview.md](overview.md) | High-level idea: Qwen4 on M5 Max 128 GB, refreshed runner shortlist, repo goals | ✅ |
 | [goals.md](goals.md) | Long-horizon (Tok/s vs quality Pareto frontier) and current cycle goals (`q4m-baseline`) | ✅ |
 | [status.md](status.md) | Current progress snapshot, cross-linked to `bd` (`q4m`) | ✅ |
 | [log.md](log.md) | Append-only chronological log of ingests / decisions / progress / lint | ✅ |
@@ -21,6 +21,7 @@ Status: ✅ live · 🚧 stub / planned
 | Page / Area | Summary |
 |---|---|
 | [sources/](sources/README.md) | Requirements, transcripts, external references, research notes |
+| [sources/2026-12-06-web-macos-runners-landscape.md](sources/2026-12-06-web-macos-runners-landscape.md) | 2026-12-06 web cross-check: TensorFold v1.3.10 Metal, mlx-serve v26.12.2 M5 NAX, Splash 1.7.7, gitmlxbench oMLX vs llama.cpp |
 | [sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md) | Day-0 Qwen4-35B-A3B on M5 Max 128 GB survey, engine table, quant quality, hardware math, recipes |
 | [sources/2026-12-04-spocks-research-desk-related-notes.md](sources/2026-12-04-spocks-research-desk-related-notes.md) | Summary of related `spocks-research-desk` topics (local inference, exo, kernels, Spark DFlash2) |
 | [guidance/](guidance/README.md) | External expert consultations (requests + responses) |
@@ -33,7 +34,7 @@ Status: ✅ live · 🚧 stub / planned
 | [architecture/](architecture/README.md) | System design, component / concept pages |
 | [decisions/](decisions/README.md) | Architecture Decision Records (ADRs) |
 | [considerations/](considerations/README.md) | Open trade-offs, risks, unresolved questions |
-| [considerations/tok-s-vs-quality-tradeoffs.md](considerations/tok-s-vs-quality-tradeoffs.md) | Open trade-offs across quants, engines, MTP/DFlash2, reasoning effort, and prefill knobs |
+| [considerations/tok-s-vs-quality-tradeoffs.md](considerations/tok-s-vs-quality-tradeoffs.md) | Open trade-offs across oMLX, mlx-serve, Splash, TensorFold, llama.cpp, quants, MTP/DFlash2, and reasoning effort |
 | [vision/](vision/README.md) | Exploratory product ideas and future concepts |
 
 ## Execution & operations
@@ -44,7 +45,7 @@ Status: ✅ live · 🚧 stub / planned
 | [runbooks/](runbooks/README.md) | Operational procedures (incl. [wiki-lint](runbooks/wiki-lint.md)) |
 | [development/](development/README.md) | Developer guides, setup, post-mortems |
 | [benchmarks/](benchmarks/README.md) | E2E verification scenarios and benchmark runs |
-| [benchmarks/qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md) | Standardized Tok/s sweep and quality evaluation protocol for M5 Max 128 GB |
+| [benchmarks/qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md) | Standardized Tok/s sweep and quality evaluation protocol for M5 Max 128 GB (Tier 1 shortlist) |
 
 ## Related
 

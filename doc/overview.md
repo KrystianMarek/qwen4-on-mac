@@ -12,16 +12,18 @@ project evolves. Start here, then follow the links.
 **Package manager:** `uv` (Python), Homebrew (`brew` for inference engines).
 **Issue tracker:** `bd` with prefix `q4m`.
 
-## Baseline Landscape (as of 2026-12-04 research import)
+## Runner Landscape (refreshed 2026-12-06)
 
-Early research imported from [`spocks-research-desk`](sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md) established the day-0 picture for **`Qwen4-35B-A3B`** (35B total / ~3.8B active MoE, ~20B n-gram embedding table, ~2B MTP head, 1M native context, native multimodal, Apache 2.0):
+Synthesized from the [2026-12-04 baseline](sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md) and the [2026-12-06 web cross-check](sources/2026-12-06-web-macos-runners-landscape.md) for **`Qwen4-35B-A3B`** (35B total / ~3.8B active MoE, ~20B n-gram embedding table, ~2B MTP head, 1M native context, native multimodal, Apache 2.0):
 
-- **Why it fits this Mac:** Small active parameter set makes decode bandwidth-friendly; hybrid architecture (30 Gated DeltaNet + 10 Qwen Sparse Attention layers) keeps 16-bit KV cache growth tiny (~8 GB from 1k to 195k tokens); built-in MTP head enables low-friction speculative decoding; 128 GB unified memory holds 4-bit to 8-bit weights plus the full n-gram table in RAM with generous headroom.
-- **Leading unverified baseline:** `oMLX 0.8.5+` with `mlx-community/Qwen4-35B-A3B-oQ6e-mtp` (quality-first default, ~119–149 tok/s community decode) or `oQ4e-mtp` (speed-first, ~130–193 tok/s), Lightning MTP on, SSD KV prefix cache on.
-- **Runner-up / scriptable fallback:** `llama.cpp` (`b12969+`) with Unsloth dynamic GGUFs (`UD-Q6_K_XL` / `UD-Q4_K_XL`) and `--spec-type draft-mtp --spec-draft-n-max 2` (~118 tok/s decode per Unsloth; slower long-context prefill than MLX).
-- **Other candidates to measure locally:** Ollama `0.40.21+` (`qwen4:35b-a3b-nvfp4`, MLX runner + MTP, 75–102 tok/s independent M5 Max run), Splash `1.7.6+` (with RadixArk DFlash2 drafter), and Kapitsa (`0.2.43+`).
-- **Not ready yet:** TensorFold Metal (`1.3.8` lacks Qwen4-35B-A3B shapes; track `#6323` / `#6287`), `mlx-lm` (draft PR only), and `exo` clustering (unnecessary while models fit comfortably in 128 GB).
-- **The main gap we are here to close:** There is no independent, same-harness M5 Max 128 GB comparison that pairs **Tok/s** (prefill, decode, cache reuse, concurrency, code vs prose) with **actual model quality** (`oQ6e` vs `oQ4e` vs `oQ8e` vs `UD-Q6_K_XL` vs `UD-Q4_K_XL`, `reasoning_effort` levels, and tool calling).
+- **Why it fits this Mac:** Small active set makes decode bandwidth-friendly; hybrid architecture (30 Gated DeltaNet + 10 Qwen Sparse Attention layers) keeps 16-bit KV cache growth tiny (~8 GB from 1k to 195k tokens); built-in MTP head enables speculative decoding; 128 GB unified memory holds even 8-bit (`oQ8e-mtp`, 62 GB) or `TFQ-Ultra-4.50bpw` (62.7 GB) completely in RAM.
+- **Shortlisted Tier 1 macOS runners (Ollama dropped):**
+  1. **`oMLX` 0.8.5+** (`oQ8e-mtp` / `oQ6e-mtp` / `oQ4e-mtp`, Lightning MTP, tiered RAM+SSD KV cache) — measured 147 tok/s decode & 5,620 tok/s prefill on M5 Max 128 GB (`gitmlxbench`), but hit reasoning-budget runaway in some coding agents (`Aider`/`hart`).
+  2. **`mlx-serve` v26.12.2+** (`oQ` packs + `--mlx-gguf`, M5 **NAX kernels**, `--ple-gpu`, MTP) — beat `oMLX 0.8.5` on M5 Ultra prefill (+12%), TTFT, warm cache turn (3.3x), and 8-user concurrency (+31%) while tying solo decode.
+  3. **`Splash` 1.7.7+** (Unsloth GGUF / MLX + automatic **RadixArk DFlash2** drafter + end-of-reply multi-turn agent cache) — highest claimed M5 Max decode ceiling (232–326 tok/s, unverified independently).
+  4. **`TensorFold` v1.3.10+** (native Apple Silicon Metal + `mlx_tf`) — shipped Dec 5 serving `TensorFold/Qwen4-35B-A3B-TFQ-Ultra-4.50bpw` (`62.69 GiB` total, vendor KL `0.0233` / Top-1 `95.59%`, Q8-tier fidelity at 4.50 bpw), with `main` (`#6394`) also adding 8-bit MLX affine serving. No public M5 Max tok/s numbers yet.
+  5. **`llama.cpp` (`b12969+`, source build)** (Unsloth `UD-Q6_K_XL` / `UD-Q4_K_XL` / `Q8_0`, `draft-mtp` / `draft-dflash2`) — slower raw speed (~98 tok/s), but proved much higher coding-agent reliability (`Aider` 94 / `hart` 91) in `gitmlxbench`.
+- **Tier 2 watchlist / excluded:** `Kapitsa 0.2.43+` (optional follow-up), `NukeTorch 1.0.5` (no Qwen4 yet), `mlx-lm` (draft PR only), `exo` (unnecessary on 128 GB), and **`Ollama` (dropped** — ~90 tok/s solo, flat ~92 tok/s at 4-way concurrency, outclassed by Tier 1).
 
 ## The core idea
 
@@ -34,5 +36,6 @@ See [AGENTS.md → Project as an LLM Wiki](../AGENTS.md#project-as-an-llm-wiki).
 - [goals.md](goals.md) · [status.md](status.md) · [index.md](index.md) · [log.md](log.md)
 - [considerations/tok-s-vs-quality-tradeoffs.md](considerations/tok-s-vs-quality-tradeoffs.md)
 - [benchmarks/qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md)
+- [sources/2026-12-06-web-macos-runners-landscape.md](sources/2026-12-06-web-macos-runners-landscape.md)
 - [sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md)
 - [../README.md](../README.md) · [../AGENTS.md](../AGENTS.md)

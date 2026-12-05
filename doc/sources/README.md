@@ -27,6 +27,7 @@ See [AGENTS.md → Project as an LLM Wiki](../../AGENTS.md#project-as-an-llm-wik
 
 | Document | Source | Date | Ingested? |
 |----------|--------|------|-----------|
+| [2026-12-06-web-macos-runners-landscape.md](2026-12-06-web-macos-runners-landscape.md) | Primary-source web cross-check (GitHub releases/PRs, HF cards, M5 Max benchmarks) | 2026-12-06 | Yes |
 | [2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md) | `spocks-research-desk/topics/self-hosting-llms-on-mac/README.md` | 2026-12-04 | Yes |
 | [2026-12-04-spocks-research-desk-related-notes.md](2026-12-04-spocks-research-desk-related-notes.md) | `spocks-research-desk/topics/` (related local-inference topics) | 2026-12-04 | Yes |
 
