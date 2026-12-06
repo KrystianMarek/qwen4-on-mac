@@ -39,10 +39,15 @@ Because all four 6-bit configurations (`unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL` a
      --host 127.0.0.1 \
      --port 8000 \
      --ple-memory off \
-     --max-context 160K \
+     --served-model-name qwen4 \
+     --max-context 1024K \
      --max-concurrent-requests 8 \
-     --thinking-token-budget 2048
+     --default-reasoning-effort none \
+     --thinking-token-budget 2048 \
+     --persistent-cache
    ```
+
+   Validated up to **1,006,108 real tokens** (96% of Qwen4's native `1,048,576` window) in [2026-12-06-splash-1m-max-context.md](../benchmarks/2026-12-06-splash-1m-max-context.md): **4/4** retrieval at 262k, 524k, and 1,006k tokens, **0.11–0.18 s** cached TTFT and **140.1 tok/s** decode at 1M tokens, **100.8 GB** peak RAM with **0 B** SSD spill. Operational runbook: [Daily Driver Runbook](../runbooks/daily-driver-splash-qwen4.md).
 
 2. **Exact-Precision High-Assurance Variant (Zero Lossy KV/State Quantization):**
    When strict BF16 KV / exact cached-state fidelity is desired (e.g., long mathematical proofs or regression checks), add `--kv-format bf16 --cached-states exact --activations bf16 --verify-rows all`. Decode stays at **238–243 tok/s** with **0.03–0.07 s** cached TTFT (trading only ~17–33% cold prefill speed).

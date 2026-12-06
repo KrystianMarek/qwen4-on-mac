@@ -13,6 +13,7 @@ Each document either defines a **test scenario** (expected pipeline steps, comma
 
 | Document | Description | Status | Date |
 |----------|-------------|--------|------|
+| [2026-12-06-splash-1m-max-context.md](2026-12-06-splash-1m-max-context.md) | Designated daily driver (`Splash 1.7.7 + DFlash2`, `UD-Q6_K_XL`) max-context test up to `1,006,108` real tokens (1M window, 4/4 retrieval, `140 tok/s` decode, `0 B` SSD spill) | Complete | 2026-12-06 |
 | [2026-12-06-6bit-quality-eval.md](2026-12-06-6bit-quality-eval.md) | 5-suite 6-bit quality, greedy equivalence, tool calling, coding-agent termination, coding `pass@1`, and 36k/140k retrieval across all 5 configs (`q4m-baseline-quality`) | Complete | 2026-12-06 |
 | [2026-12-06-phase2-gguf-splash-llama-mlx-serve.md](2026-12-06-phase2-gguf-splash-llama-mlx-serve.md) | Phase 2 GGUF sweep (`Splash 1.7.7 + DFlash2`, `llama.cpp`, `mlx-serve --mlx-gguf` on `UD-Q6_K_XL`) & 4-engine M5 Max leaderboard | Complete | 2026-12-06 |
 | [2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md](2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md) | Full Phase 1 speed sweep (1.7k–130k, prefix reuse, thinking-on, concurrency 1–8, prose, `macmon`) on `oMLX 0.8.5` vs `mlx-serve 26.12.2` (`oQ6e-mtp`) | Complete | 2026-12-06 |

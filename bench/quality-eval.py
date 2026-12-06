@@ -2222,7 +2222,7 @@ def run_suite_long_context(
                 max_tokens=512 if effort == "none" else 1024,
                 sampling=effort_sampling(effort),
                 extra=extra,
-                timeout=600,
+                timeout=1800,
                 stream=True,
             )
             content = res.get("content", "")

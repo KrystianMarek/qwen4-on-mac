@@ -48,8 +48,10 @@ Status: ✅ live · 🚧 stub / planned
 | [plans/](plans/README.md) | Implementation plans and task tracking |
 | [plans/2026-12-06-6bit-quality-eval.md](plans/2026-12-06-6bit-quality-eval.md) | Implementation plan for 6-bit quality & coding-agent evaluation (`q4m-baseline-quality`) |
 | [runbooks/](runbooks/README.md) | Operational procedures (incl. [wiki-lint](runbooks/wiki-lint.md)) |
+| [runbooks/daily-driver-splash-qwen4.md](runbooks/daily-driver-splash-qwen4.md) | Designated daily-driver runbook (`Splash 1.7.7 + DFlash2`, `UD-Q6_K_XL`, full 1M context) |
 | [development/](development/README.md) | Developer guides, setup, post-mortems |
 | [benchmarks/](benchmarks/README.md) | E2E verification scenarios and benchmark runs |
+| [benchmarks/2026-12-06-splash-1m-max-context.md](benchmarks/2026-12-06-splash-1m-max-context.md) | Designated daily driver (`Splash 1.7.7 + DFlash2`) max-context scaling test up to `1,006,108` real tokens (4/4 retrieval, `140 tok/s`, 0 B spill) |
 | [benchmarks/2026-12-06-6bit-quality-eval.md](benchmarks/2026-12-06-6bit-quality-eval.md) | 5-suite 6-bit quality evaluation (greedy parity, tools, agent patches, coding `pass@1`, 36k/140k retrieval) across all 5 configs |
 | [benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md](benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md) | Phase 2 GGUF sweep (`Splash 1.7.7 + DFlash2`, `llama.cpp`, `mlx-serve --mlx-gguf`) & 4-engine M5 Max 6-bit leaderboard |
 | [benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md](benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md) | Phase 1 M5 Max speed sweep (1.7k–130k, reuse, thinking-on, c=1..8, prose, `macmon`): `oMLX 0.8.5` vs `mlx-serve 26.12.2` on `oQ6e-mtp` |

@@ -13,6 +13,11 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-06] progress | Documented designated daily driver & validated full 1M (1,048,576) context window
+
+- Tested **`Splash 1.7.7 + DFlash2`** (`UD-Q6_K_XL`, `--max-context 1024K`) at **262,423**, **524,493**, and **1,006,095–1,006,108** real tokens ([doc/benchmarks/2026-12-06-splash-1m-max-context.md](benchmarks/2026-12-06-splash-1m-max-context.md)): **4/4** multi-needle retrieval at every tier, cold prefill `3,889 -> 3,139 -> 2,317 tok/s`, cached TTFT `0.054 -> 0.101 -> 0.155 s`, sustained 1M decode **`140.1 tok/s`**, peak unified RAM `100.8 GB` with **`0 B` SSD spill**.
+- Published the designated daily-driver operational runbook in [doc/runbooks/daily-driver-splash-qwen4.md](runbooks/daily-driver-splash-qwen4.md), promoted it to `README.md` and `doc/overview.md`, upgraded [ADR-0001](decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md) to `--max-context 1024K`, and closed `q4m-daily-driver-maxctx`.
+
 ## [2026-12-06] decision | Completed 6-bit quality eval & accepted ADR-0001 (Splash 1.7.7 + DFlash2 on UD-Q6_K_XL)
 
 - Implemented [`bench/quality-eval.py`](../bench/quality-eval.py) and [`bench/test_quality_eval.py`](../bench/test_quality_eval.py) (6/6 self-tests, 16/16 reference solutions passing) and ran all 5 suites across `splash-default`, `splash-exact`, `omlx-mtp`, `mlx-serve-mtp`, and `llama-mtp` plus Splash `--thinking-token-budget 2048` control ([doc/benchmarks/2026-12-06-6bit-quality-eval.md](benchmarks/2026-12-06-6bit-quality-eval.md)).
