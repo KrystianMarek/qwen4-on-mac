@@ -21,6 +21,7 @@ Status: ✅ live · 🚧 stub / planned
 | Page / Area | Summary |
 |---|---|
 | [sources/](sources/README.md) | Requirements, transcripts, external references, research notes |
+| [sources/2026-12-06-spocks-research-desk-qwen4-update.md](sources/2026-12-06-spocks-research-desk-qwen4-update.md) | 2026-12-05/06 Spock's Research Desk update: Splash vs oMLX M5 Pro, nanoattention, Osaurus JANG, Qwen4 Harness Leaderboard, Looped Qwen4 (`unsupported`) |
 | [sources/2026-12-06-web-macos-runners-landscape.md](sources/2026-12-06-web-macos-runners-landscape.md) | 2026-12-06 web cross-check: TensorFold v1.3.10 Metal, mlx-serve v26.12.2 M5 NAX, Splash 1.7.7, gitmlxbench oMLX vs llama.cpp |
 | [sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md) | Day-0 Qwen4-35B-A3B on M5 Max 128 GB survey, engine table, quant quality, hardware math, recipes |
 | [sources/2026-12-04-spocks-research-desk-related-notes.md](sources/2026-12-04-spocks-research-desk-related-notes.md) | Summary of related `spocks-research-desk` topics (local inference, exo, kernels, Spark DFlash2) |
@@ -32,6 +33,7 @@ Status: ✅ live · 🚧 stub / planned
 | Page / Area | Summary |
 |---|---|
 | [architecture/](architecture/README.md) | System design, component / concept pages |
+| [architecture/qwen4-engine-codegraph-analysis.md](architecture/qwen4-engine-codegraph-analysis.md) | CodeGraph & source analysis of 6 cloned Apple Silicon Qwen4 engines (`omlx`, `mlx-serve`, `splash`, `TensorFold`, `nanoattention`, `llama.cpp`) |
 | [decisions/](decisions/README.md) | Architecture Decision Records (ADRs) |
 | [considerations/](considerations/README.md) | Open trade-offs, risks, unresolved questions |
 | [considerations/tok-s-vs-quality-tradeoffs.md](considerations/tok-s-vs-quality-tradeoffs.md) | Open trade-offs across oMLX, mlx-serve, Splash, TensorFold, llama.cpp, quants, MTP/DFlash2, and reasoning effort |

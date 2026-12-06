@@ -10,7 +10,7 @@ Architecture documents for this project — components, data flow, trust model, 
 
 | Document | Description |
 |----------|-------------|
-| _none yet_ | — |
+| [qwen4-engine-codegraph-analysis.md](qwen4-engine-codegraph-analysis.md) | CodeGraph & source comparison of 6 cloned Apple Silicon Qwen4 engines (`omlx`, `mlx-serve`, `splash`, `TensorFold`, `nanoattention`, `llama.cpp`) |
 
 ## Document Template
 

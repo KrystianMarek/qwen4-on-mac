@@ -25,5 +25,9 @@ __pycache__/
 *.gguf
 *.safetensors
 
+# External cloned engine repositories and CodeGraph index (local analysis only)
+external/
+.codegraph/
+
 # macOS Finder metadata
 .DS_Store

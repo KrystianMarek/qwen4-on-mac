@@ -14,7 +14,7 @@ project evolves. Start here, then follow the links.
 
 ## Runner Landscape (refreshed 2026-12-06)
 
-Synthesized from the [2026-12-04 baseline](sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md) and the [2026-12-06 web cross-check](sources/2026-12-06-web-macos-runners-landscape.md) for **`Qwen4-35B-A3B`** (35B total / ~3.8B active MoE, ~20B n-gram embedding table, ~2B MTP head, 1M native context, native multimodal, Apache 2.0):
+Synthesized from the [2026-12-04 baseline](sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md), the [2026-12-06 web cross-check](sources/2026-12-06-web-macos-runners-landscape.md), the [2026-12-06 Spock's Research Desk update](sources/2026-12-06-spocks-research-desk-qwen4-update.md), and our [CodeGraph engine analysis](architecture/qwen4-engine-codegraph-analysis.md) for **`Qwen4-35B-A3B`** (35B total / ~3.8B active MoE, ~20B n-gram embedding table, ~2B MTP head, 1M native context, native multimodal, Apache 2.0):
 
 - **Why it fits this Mac:** Small active set makes decode bandwidth-friendly; hybrid architecture (30 Gated DeltaNet + 10 Qwen Sparse Attention layers) keeps 16-bit KV cache growth tiny (~8 GB from 1k to 195k tokens); built-in MTP head enables speculative decoding; 128 GB unified memory holds even 8-bit (`oQ8e-mtp`, 62 GB) or `TFQ-Ultra-4.50bpw` (62.7 GB) completely in RAM.
 - **Shortlisted Tier 1 macOS runners (Ollama dropped):**
@@ -23,7 +23,7 @@ Synthesized from the [2026-12-04 baseline](sources/2026-12-04-spocks-research-de
   3. **`Splash` 1.7.7+** (Unsloth GGUF / MLX + automatic **RadixArk DFlash2** drafter + end-of-reply multi-turn agent cache) — highest claimed M5 Max decode ceiling (232–326 tok/s, unverified independently).
   4. **`TensorFold` v1.3.10+** (native Apple Silicon Metal + `mlx_tf`) — shipped Dec 5 serving `TensorFold/Qwen4-35B-A3B-TFQ-Ultra-4.50bpw` (`62.69 GiB` total, vendor KL `0.0233` / Top-1 `95.59%`, Q8-tier fidelity at 4.50 bpw), with `main` (`#6394`) also adding 8-bit MLX affine serving. No public M5 Max tok/s numbers yet.
   5. **`llama.cpp` (`b12969+`, source build)** (Unsloth `UD-Q6_K_XL` / `UD-Q4_K_XL` / `Q8_0`, `draft-mtp` / `draft-dflash2`) — slower raw speed (~98 tok/s), but proved much higher coding-agent reliability (`Aider` 94 / `hart` 91) in `gitmlxbench`.
-- **Tier 2 watchlist / excluded:** `Kapitsa 0.2.43+` (optional follow-up), `NukeTorch 1.0.5` (no Qwen4 yet), `mlx-lm` (draft PR only), `exo` (unnecessary on 128 GB), and **`Ollama` (dropped** — ~90 tok/s solo, flat ~92 tok/s at 4-way concurrency, outclassed by Tier 1).
+- **Tier 2 watchlist / excluded:** `nanoattention 0.3.71` (Zig + Metal + DFlash2, 4/8-bit only, CLI/C API only — raw decode-ceiling probe), `Osaurus 1.0.17` (JANG bundles, runtime lock-in), `Kapitsa 0.2.43+` (optional follow-up), `NukeTorch 1.0.5` (no Qwen4 yet), `mlx-lm` (draft PR only), `exo` (unnecessary on 128 GB), **Looped Qwen4 adapters** (`Looped-Qwen4-35B-A3B` / `Loop4-HC v3.0`, unsupported — 40–55% slowdown with gains inside noise), and **`Ollama` (dropped** — ~90 tok/s solo, flat ~92 tok/s at 4-way concurrency, outclassed by Tier 1).
 
 ## The core idea
 
@@ -36,6 +36,8 @@ See [AGENTS.md → Project as an LLM Wiki](../AGENTS.md#project-as-an-llm-wiki).
 - [goals.md](goals.md) · [status.md](status.md) · [index.md](index.md) · [log.md](log.md)
 - [considerations/tok-s-vs-quality-tradeoffs.md](considerations/tok-s-vs-quality-tradeoffs.md)
 - [benchmarks/qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md)
+- [architecture/qwen4-engine-codegraph-analysis.md](architecture/qwen4-engine-codegraph-analysis.md)
+- [sources/2026-12-06-spocks-research-desk-qwen4-update.md](sources/2026-12-06-spocks-research-desk-qwen4-update.md)
 - [sources/2026-12-06-web-macos-runners-landscape.md](sources/2026-12-06-web-macos-runners-landscape.md)
 - [sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md)
 - [../README.md](../README.md) · [../AGENTS.md](../AGENTS.md)

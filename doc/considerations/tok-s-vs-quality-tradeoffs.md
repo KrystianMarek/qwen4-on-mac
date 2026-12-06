@@ -36,7 +36,9 @@ Our core goal is to locate the **sweet spot between Tok/s and model quality** fo
 
 - `reasoning_effort`: `xhigh` / `high` (default) / `low` / `off` (no `medium` level in Qwen4's chat template yet).
 - Turning thinking `off` or `low` is the single largest wall-clock latency lever, often dwarfing engine choice, but Qwen warns low reasoning can increase multi-turn agent retries. Conversely, `gitmlxbench` showed `high` thinking can run away to 65k tokens on certain agent harnesses (`oMLX` + Aider/hart; both engines + opencode).
+- **Temperature & harness sensitivity (Dec 6 Harness Leaderboard + CodeGraph):** Across 20 coding harnesses (198 tasks), harness choice swung Qwen4-35B-A3B by 13.8 pp (Claude Code 62.1% vs Mistral Vibe 48.3%, where fixed `temperature=0.2` triggered reasoning loops). Meanwhile CodeGraph revealed that `oMLX` auto-enables `thinking_budget` only on grammar-constrained requests, whereas `Splash 1.7.7` enforces `--thinking-token-budget` inside its DFlash2 verifier and `TensorFold` provides `--thinking-budget` + `--loop-guard`.
 - Keeping `preserve_thinking` on is essential for multi-turn prefix-cache reuse.
+- **Looped Qwen4 adapters (`Looped-Qwen4-35B-A3B`, `Loop4-HC v3.0`)** trade 40–55% decode speed at T=3 for unverified gains inside run-to-run noise — excluded from Cycle 1.
 
 ### 4. Secondary Speed Knobs With Quality Risk
 
@@ -67,6 +69,8 @@ Benchmark all five shortlisted engines on this M5 Max 128 GB under [qwen4-m5-max
 
 ## Related
 
+- [Qwen4 Engine CodeGraph Analysis](../architecture/qwen4-engine-codegraph-analysis.md)
+- [2026-12-06 Spock's Research Desk Qwen4 update](../sources/2026-12-06-spocks-research-desk-qwen4-update.md)
 - [2026-12-06 macOS runners cross-check](../sources/2026-12-06-web-macos-runners-landscape.md)
 - [Primary day-0 baseline source](../sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md)
 - [Benchmark protocol](../benchmarks/qwen4-m5-max-protocol.md)

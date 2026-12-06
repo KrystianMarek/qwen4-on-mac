@@ -13,6 +13,12 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-06] ingest | Cross-checked Spock's Research Desk Dec 5-6 updates & CodeGraph-analyzed 6 engine repos
+
+- Ingested `spocks-research-desk` commits `5fc08c5d` & `32e2b3df` into [doc/sources/2026-12-06-spocks-research-desk-qwen4-update.md](sources/2026-12-06-spocks-research-desk-qwen4-update.md) (Splash 1.7.7 vs oMLX M5 Pro, `nanoattention` v0.3.71, `Osaurus` JANG, Qwen4 Harness Leaderboard `temperature=0.2` loop trap, Looped Qwen4 `unsupported`).
+- Cloned `omlx`, `mlx-serve`, `splash`, `TensorFold`, `nanoattention`, and `llama.cpp` into gitignored `external/`, indexed all 6 with `codegraph`, and captured source-verified architectural findings in [doc/architecture/qwen4-engine-codegraph-analysis.md](architecture/qwen4-engine-codegraph-analysis.md).
+- Installed all 5 Tier 1 engines (`oMLX 0.8.5`, `mlx-serve 26.12.2`, `Splash 1.7.7`, `TensorFold 1.3.10`, `llama.cpp 2ed8d09`) + `macmon` + `hf` CLI, added [`bench/smoke-test.py`](../bench/smoke-test.py), and refined [doc/benchmarks/qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md) and [doc/considerations/tok-s-vs-quality-tradeoffs.md](considerations/tok-s-vs-quality-tradeoffs.md).
+
 ## [2026-12-06] ingest | Refreshed macOS Qwen4 runner shortlist (dropped Ollama, shortlisted TensorFold & mlx-serve)
 
 - Captured 2026-12-06 web cross-check in [doc/sources/2026-12-06-web-macos-runners-landscape.md](sources/2026-12-06-web-macos-runners-landscape.md): TensorFold `v1.3.10` now serves `Qwen4-35B-A3B-TFQ-Ultra-4.50bpw` natively on Metal (released Dec 5), `mlx-serve v26.12.2` added M5 NAX kernels beating `oMLX` on prefill/TTFT/cache/8-user concurrency, `Splash 1.7.7` added end-of-reply agent caching, and `gitmlxbench` uncovered a coding-agent reasoning-runaway divergence between `oMLX` and `llama.cpp`.
