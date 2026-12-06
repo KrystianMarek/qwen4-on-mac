@@ -71,6 +71,121 @@ Ready · unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL · context 1024K · text only · 
   - **Default coding, tool calls, refactors, long-context lookups:** `"reasoning_effort": "none"`, `temperature=0.7`, `top_p=0.8`, `top_k=20` (server defaults to `none` via `--default-reasoning-effort none`)
   - **Deep debugging / multi-step architecture:** `"reasoning_effort": "high"`, `temperature=1.0`, `top_p=0.95`, `top_k=20` (server enforces `--thinking-token-budget 2048` automatically to prevent length truncations; pass per-request `thinking_token_budget: 4096` for extra-hard tasks)
 
+## Managing Splash (GUI App, Menu Bar Widget, WebUI, CLI & `launchd`)
+
+Splash is **not CLI-only**. You can manage the exact same designated daily-driver configuration in four ways:
+
+### Option A — Official macOS Desktop App + Menu Bar Widget (`Splash.app`, Recommended for GUI Management)
+
+Splash ships a native SwiftUI macOS app (`Splash.dmg`, macOS 26.4+, Apple M3+) that includes a **persistent Menu Bar widget (`MenuBarExtra`)**:
+
+1. **Install:** Download [`Splash.dmg`](https://github.com/incoai/splash/releases/latest/download/Splash.dmg) from the latest GitHub release and drag `Splash.app` into `/Applications`.
+2. **Menu Bar widget:** Even after closing the main window, Splash stays in the macOS menu bar with a live serving indicator and popover to **Start, Stop, or Switch models**, monitor warmup/sleep/recovery, and copy the API URL.
+3. **Configure the designated local 6-bit model (zero re-download):**
+   - Open the **Server** screen → add local model folder `/Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL` and attach local DFlash2 draft `/Users/krystian/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2`.
+   - Under **Launch Options → Advanced**, set the ADR-0001 options:
+     - **Text only** (`--language-only`): On
+     - **Context length** (`--max-context`): `1024K` (or `Auto`, which selects `1,048,576`)
+     - **PLE memory** (`--ple-memory`): `off` (full 11.5 GB table in RAM)
+     - **Max concurrent requests** (`--max-concurrent-requests`): `8`
+     - **Default reasoning effort** (`--default-reasoning-effort`): `none`
+     - **Thinking token budget** (`--thinking-token-budget`): `2048`
+     - **Persistent cache** (`--persistent-cache`): On
+     - *(Optional Exact BF16 mode)*: **KV format** `bf16`, **Cached states** `exact`, **Activations** `bf16`, **Verify rows** `all`
+   - Built-in tabs also provide a native **Chat** window, **Server Logs + Embedded Terminal** drawer (`Cmd+J`), and one-click agent launchers.
+
+### Option B — Built-In Browser WebUI (Already Included in CLI)
+
+Whenever `splash serve` is running (without `--no-webui`), open **`http://127.0.0.1:8000`** in any browser to use Splash's built-in chat UI directly against the running server.
+
+### Option C — CLI, Agent Launchers & On-Demand Memory Release
+
+- **One-command agent wiring** (run in another terminal after `Ready`):
+
+  ```bash
+  splash claude      # or: splash codex / splash opencode / splash hermes / splash pi
+  ```
+
+- **Instant RAM reclaim without stopping the server:** Splash automatically unwires weights after `--idle-release 10m` and reloads in ~4 s on the next request. To free the ~54 GB immediately (e.g., before launching a heavy app) while keeping the endpoint alive:
+
+  ```bash
+  curl -fsS -X POST http://127.0.0.1:8000/v1/memory/release
+  ```
+
+- **Live status & metrics:**
+
+  ```bash
+  curl -fsS http://127.0.0.1:8000/status | python3 -m json.tool | less
+  ```
+
+### Option D — Headless Background Service (`launchd` LaunchAgent)
+
+For hands-free auto-start at login (using `--idle-release 10m` so RAM is freed whenever idle and wakes in ~4 s on demand), save `~/Library/LaunchAgents/com.local.splash-qwen4.plist`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.local.splash-qwen4</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/splash</string>
+    <string>serve</string>
+    <string>--model</string>
+    <string>unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL</string>
+    <string>--model-dir</string>
+    <string>/Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL</string>
+    <string>--draft-model</string>
+    <string>/Users/krystian/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2</string>
+    <string>--served-model-name</string>
+    <string>qwen4</string>
+    <string>--language-only</string>
+    <string>--offline</string>
+    <string>--host</string>
+    <string>127.0.0.1</string>
+    <string>--port</string>
+    <string>8000</string>
+    <string>--ple-memory</string>
+    <string>off</string>
+    <string>--max-context</string>
+    <string>1024K</string>
+    <string>--max-concurrent-requests</string>
+    <string>8</string>
+    <string>--default-reasoning-effort</string>
+    <string>none</string>
+    <string>--thinking-token-budget</string>
+    <string>2048</string>
+    <string>--persistent-cache</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+  <key>StandardOutPath</key>
+  <string>/tmp/splash-qwen4.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/splash-qwen4.log</string>
+</dict>
+</plist>
+```
+
+Manage the LaunchAgent with:
+
+```bash
+launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/com.local.splash-qwen4.plist
+launchctl kickstart -k "gui/$(id -u)/com.local.splash-qwen4"   # restart
+launchctl bootout "gui/$(id -u)" ~/Library/LaunchAgents/com.local.splash-qwen4.plist  # stop/unload
+```
+
+> Avoid running both `Splash.app` and a `launchd` LaunchAgent on the same port (`8000`) at the same time — pick one as your supervisor.
+
 ## Verification
 
 Check readiness, context limit, and a quick tool/completion sanity check:
