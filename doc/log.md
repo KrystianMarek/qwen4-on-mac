@@ -13,6 +13,11 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-06] progress | Completed Phase 2 GGUF sweep: Splash 1.7.7 + DFlash2, llama.cpp, mlx-serve --mlx-gguf
+
+- Downloaded `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL` (52.2 GB) and completed smoke tests + full 4-sweep benchmarks for **`Splash 1.7.7 + DFlash2`** and **`llama.cpp` (`2ed8d09`, `draft-mtp`)**, plus smoke check for **`mlx-serve 26.12.2 --mlx-gguf`** (no MTP yet, 80.9 tok/s) and exact BF16 KV control on `Splash` (**238–243 tok/s**).
+- Recorded the 4-engine 6-bit leaderboard in [doc/benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md](benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md): `Splash 1.7.7 + DFlash2` hit **246.4 → 235.6 tok/s** code decode (1.7k–130k, **2.35–2.42×** faster than `oMLX` and `mlx-serve` at 130k), **0.03–0.05 s** cached TTFT, **192.1 / 176.3 tok/s** thinking-on, and **178–207 tok/s** aggregate concurrency.
+
 ## [2026-12-06] progress | Completed Phase 1 speed sweep: oMLX 0.8.5 vs mlx-serve 26.12.2 (oQ6e-mtp)
 
 - Recorded full 1.7k–130k + prefix-cache reuse + thinking-on + concurrency (1/2/4/8) + prose + `macmon` telemetry results in [doc/benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md](benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md).

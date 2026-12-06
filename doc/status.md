@@ -8,7 +8,7 @@ _Last updated: 2026-12-06_
 
 ## In progress
 
-- **`q4m-baseline-engines` & `q4m-baseline-speed` (Phase 1 MLX done):** Completed full 1.7k–130k + reuse + thinking-on + concurrency + prose speed sweep on `oQ6e-mtp` comparing **`oMLX 0.8.5`** vs **`mlx-serve 26.12.2`** ([2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md](benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md)). `oMLX` led single-user decode (171.2 → 100.1 tok/s code, 124.2 tok/s 32k thinking-on); `mlx-serve` led cold prefill (+10–18.5%), 130k cached TTFT (**0.11 s vs 1.84 s**), c=2 concurrency (**110 vs 69 tok/s**), and thermals (90.3 vs 96.9 °C). Next: download `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL` (52.2 GB) to benchmark `Splash 1.7.7 + DFlash2`, `llama.cpp`, and `mlx-serve --mlx-gguf`.
+- **`q4m-baseline-engines` & `q4m-baseline-speed` (4 of 5 Tier 1 engines done):** Completed Phase 2 GGUF sweep on `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL` ([2026-12-06-phase2-gguf-splash-llama-mlx-serve.md](benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md)). **`Splash 1.7.7 + DFlash2`** leads all decode & cache-reuse metrics (**246.4 → 235.6 tok/s** code decode from 1.7k to 130k context, **0.03–0.05 s** cached TTFT, **192.1 / 176.3 tok/s** thinking-on, **238–243 tok/s** even in exact BF16 KV mode); **`mlx-serve 26.12.2`** leads cold prefill past 14k (**4,906 → 3,442 tok/s**) and runs coolest (`90.3 °C`); **`oMLX 0.8.5`** leads MLX-native decode (**171.2 → 100.1 tok/s**); **`llama.cpp 2ed8d09`** (`draft-mtp`) is the low-power reliability oracle (`106.5 → 69.7 tok/s`, `0.03–0.06 s` cached TTFT). Remaining Tier 1 engine: **`TensorFold 1.3.10`** (`TensorFold/Qwen4-35B-A3B-TFQ-4.60`, 44.4 GB), then **`q4m-baseline-quality`**.
 
 ## Done recently
 

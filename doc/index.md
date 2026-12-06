@@ -48,6 +48,7 @@ Status: ✅ live · 🚧 stub / planned
 | [runbooks/](runbooks/README.md) | Operational procedures (incl. [wiki-lint](runbooks/wiki-lint.md)) |
 | [development/](development/README.md) | Developer guides, setup, post-mortems |
 | [benchmarks/](benchmarks/README.md) | E2E verification scenarios and benchmark runs |
+| [benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md](benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md) | Phase 2 GGUF sweep (`Splash 1.7.7 + DFlash2`, `llama.cpp`, `mlx-serve --mlx-gguf`) & 4-engine M5 Max 6-bit leaderboard |
 | [benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md](benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md) | Phase 1 M5 Max speed sweep (1.7k–130k, reuse, thinking-on, c=1..8, prose, `macmon`): `oMLX 0.8.5` vs `mlx-serve 26.12.2` on `oQ6e-mtp` |
 | [benchmarks/2026-12-06-oQ6e-mtp-smoke-tests.md](benchmarks/2026-12-06-oQ6e-mtp-smoke-tests.md) | First live M5 Max 128 GB smoke tests & 1k throughput readings on `oMLX 0.8.5` and `mlx-serve 26.12.2` (`oQ6e-mtp`) |
 | [benchmarks/qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md) | Standardized Tok/s sweep and quality evaluation protocol for M5 Max 128 GB (Tier 1 shortlist) |
