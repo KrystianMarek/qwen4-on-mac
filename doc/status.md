@@ -24,7 +24,7 @@ _Last updated: 2026-12-06_
 
 ## Next up
 
-1. Claim `q4m-baseline-engines`: install `oMLX 0.8.5+`, `mlx-serve v26.12.2+`, `Splash 1.7.7+`, `TensorFold v1.3.10+` (`TFQ-Ultra-4.50bpw`), and `llama.cpp b12969+` on this M5 Max 128 GB and verify OpenAI-compatible serving, tool calling, and `reasoning_effort` pass-through.
+1. Finish `q4m-baseline-engines`: download `mlx-community/Qwen4-35B-A3B-oQ6e-mtp` (first anchor for `oMLX` + `mlx-serve`), `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL` (for `Splash 1.7.7 + DFlash2`, `llama.cpp`, and `mlx-serve --mlx-gguf`), and `TensorFold/Qwen4-35B-A3B-TFQ-4.60`, then run [`bench/smoke-test.py`](../bench/smoke-test.py) against each engine.
 2. Execute `q4m-baseline-speed` using [`bench/openai-bench.py`](../bench/openai-bench.py) per [qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md).
 3. Execute `q4m-baseline-quality` to measure real coding, tool-calling, and coding-agent termination quality across the finalists.
 

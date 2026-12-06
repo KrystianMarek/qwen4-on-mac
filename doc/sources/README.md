@@ -27,6 +27,7 @@ See [AGENTS.md → Project as an LLM Wiki](../../AGENTS.md#project-as-an-llm-wik
 
 | Document | Source | Date | Ingested? |
 |----------|--------|------|-----------|
+| [2026-12-06-hf-qwen4-mac-builds-catalog.md](2026-12-06-hf-qwen4-mac-builds-catalog.md) | Live Hugging Face Hub API catalog of Mac-runnable 4-bit & 6-bit Qwen4-35B-A3B builds (stock & abliterated/uncensored) | 2026-12-06 | Yes |
 | [2026-12-06-spocks-research-desk-qwen4-update.md](2026-12-06-spocks-research-desk-qwen4-update.md) | `spocks-research-desk` commits `5fc08c5d` & `32e2b3df` (Splash vs oMLX, nanoattention, Osaurus JANG, Harness Leaderboard, Looped Qwen4) | 2026-12-06 | Yes |
 | [2026-12-06-web-macos-runners-landscape.md](2026-12-06-web-macos-runners-landscape.md) | Primary-source web cross-check (GitHub releases/PRs, HF cards, M5 Max benchmarks) | 2026-12-06 | Yes |
 | [2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md) | `spocks-research-desk/topics/self-hosting-llms-on-mac/README.md` | 2026-12-04 | Yes |

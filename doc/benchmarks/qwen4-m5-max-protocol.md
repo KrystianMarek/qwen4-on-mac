@@ -20,14 +20,15 @@ Ollama is explicitly excluded (flat concurrency scaling and lower single-user th
 | 1 | **`oMLX` 0.8.5+** | `mlx-community/Qwen4-35B-A3B-oQ8e-mtp`, `-oQ6e-mtp`, `-oQ4e-mtp` | Lightning MTP on | Established M5 Max 128 GB baseline (147 tok/s decode, 5,620 tok/s prefill on `oQ8e` in `gitmlxbench`); tiered RAM+SSD KV cache |
 | 2 | **`mlx-serve` v26.12.2+** | Same `oQ8e-mtp` / `oQ6e-mtp` / `oQ4e-mtp` (and optionally Unsloth GGUF via `--mlx-gguf`) | MTP on (`--ple-gpu`) | Dedicated M5 NAX kernels; beat `oMLX 0.8.5` on M5 Ultra 10k prefill (+12%), TTFT, warm cache turn (3.3x), and 8-user throughput (+31%) |
 | 3 | **`Splash` 1.7.7+** | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL` / `UD-Q4_K_M` (and MLX) | RadixArk DFlash2 | Automatic DFlash2 drafting (community M5 Max reports up to 232–326 tok/s) + v1.7.7 end-of-reply multi-turn agent cache |
-| 4 | **`TensorFold` v1.3.10+** (and `main` if needed) | `TensorFold/Qwen4-35B-A3B-TFQ-Ultra-4.50bpw` (`@76b5c11840`), optionally `TFQ-Pro-4.00bpw` and `main` `#6394` 8-bit MLX | Plain (`--no-drafts` in 1.3.10; re-test drafts when enabled) | Native Metal TFQ (`TFP6` zero-LUT pure-ALU); Q8-tier fidelity at 4.50 bpw (vendor KL `0.0233`, Top-1 `95.59%`), 100% RAM-resident on 128 GB; no public M5 Max tok/s numbers yet |
+| 4 | **`TensorFold` v1.3.10+** (and `main` if needed) | `TensorFold/Qwen4-35B-A3B-TFQ-4.60` (44.4 GB) / `TFQ-4.05` (42.2 GB) — or community `aakaashj/Qwen4-35B-A3B-TFQ-Ultra` (47.1 GB) | Plain (`--no-drafts` in 1.3.10; re-test drafts when enabled) | Native Metal TFQ (`TFP6` zero-LUT pure-ALU); Q8-tier fidelity at ~4.5–4.6 bpw, 100% RAM-resident on 128 GB; no public M5 Max tok/s numbers yet |
 | 5 | **`llama.cpp` (b12969+, source build)** | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL` / `UD-Q4_K_XL` (and `ggml-org` Q8_0) | `draft-mtp` (`n-max 2`) and `draft-dflash2` | Reproducible reference & agentic reliability anchor (scored 94 Aider / 91 hart vs oMLX 0 in `gitmlxbench`) |
 | Control | **`oMLX` 0.8.5+** | `oQ6e-mtp` | MTP off | Measures net MTP gain on this hardware |
 
 ### Shared-Checkpoint Efficiency (CodeGraph-Verified)
 
 - **`unsloth/Qwen4-35B-A3B-GGUF` (`UD-Q6_K_XL`):** serves **three** Tier 1 engines on identical weights — `llama.cpp`, `Splash 1.7.7` (with `RadixArk/Qwen4-35B-A3B-Dflash2`), AND `mlx-serve --mlx-gguf` (reads shard 2 PLE table in place from page cache; shard 2 is byte-identical across Unsloth quants and can be symlinked for `UD-Q4_K_XL`).
-- **`mlx-community/Qwen4-35B-A3B-oQ6e-mtp`:** serves both `oMLX 0.8.5` and `mlx-serve 26.12.2` (not `Splash`, because `oQ6e-mtp` lacks a root `tokenizer.json` required by Splash's MLX loader).
+- **`mlx-community/Qwen4-35B-A3B-oQ6e-mtp`:** serves both `oMLX 0.8.5` and `mlx-serve 26.12.2` (not `Splash`, because `oQ6e-mtp` lacks a root `tokenizer.json` required by Splash's MLX loader). Recommended #1 download to establish the 6-bit MTP baseline first.
+- **Full 4-bit & 6-bit checkpoint catalog (stock + abliterated/uncensored):** see [2026-12-06-hf-qwen4-mac-builds-catalog.md](../sources/2026-12-06-hf-qwen4-mac-builds-catalog.md) (incl. `unsloth/Qwen4-35B-A3B-MLX-4bit` for 4-way MLX + `nanoattention` testing).
 
 ### Tier 2 Watchlist & Explicit Exclusions (Not Shortlisted for Cycle 1)
 

@@ -21,6 +21,7 @@ Status: ✅ live · 🚧 stub / planned
 | Page / Area | Summary |
 |---|---|
 | [sources/](sources/README.md) | Requirements, transcripts, external references, research notes |
+| [sources/2026-12-06-hf-qwen4-mac-builds-catalog.md](sources/2026-12-06-hf-qwen4-mac-builds-catalog.md) | 2026-12-06 live Hugging Face catalog of Mac-runnable 4-bit & 6-bit Qwen4 builds (stock + abliterated/uncensored, MLX/GGUF/TFQ/JANG) |
 | [sources/2026-12-06-spocks-research-desk-qwen4-update.md](sources/2026-12-06-spocks-research-desk-qwen4-update.md) | 2026-12-05/06 Spock's Research Desk update: Splash vs oMLX M5 Pro, nanoattention, Osaurus JANG, Qwen4 Harness Leaderboard, Looped Qwen4 (`unsupported`) |
 | [sources/2026-12-06-web-macos-runners-landscape.md](sources/2026-12-06-web-macos-runners-landscape.md) | 2026-12-06 web cross-check: TensorFold v1.3.10 Metal, mlx-serve v26.12.2 M5 NAX, Splash 1.7.7, gitmlxbench oMLX vs llama.cpp |
 | [sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md) | Day-0 Qwen4-35B-A3B on M5 Max 128 GB survey, engine table, quant quality, hardware math, recipes |

@@ -13,6 +13,11 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-06] ingest | Cataloged live Hugging Face Qwen4 4-bit & 6-bit Mac builds
+
+- Queried Hugging Face Hub API (229 Qwen4 repos) and documented Mac-runnable 4-bit & 6-bit builds (stock + abliterated/uncensored across MLX, GGUF, TensorFold TFQ, and Osaurus JANG) in [doc/sources/2026-12-06-hf-qwen4-mac-builds-catalog.md](sources/2026-12-06-hf-qwen4-mac-builds-catalog.md).
+- Corrected official TensorFold HF repo IDs in [doc/benchmarks/qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md) and [doc/status.md](status.md) (`TensorFold/Qwen4-35B-A3B-TFQ-4.60` / `TFQ-4.05`, plus community `aakaashj/Qwen4-35B-A3B-TFQ-Ultra`), and recorded `mlx-community/Qwen4-35B-A3B-oQ6e-mtp` as the staged #1 starting checkpoint.
+
 ## [2026-12-06] ingest | Cross-checked Spock's Research Desk Dec 5-6 updates & CodeGraph-analyzed 6 engine repos
 
 - Ingested `spocks-research-desk` commits `5fc08c5d` & `32e2b3df` into [doc/sources/2026-12-06-spocks-research-desk-qwen4-update.md](sources/2026-12-06-spocks-research-desk-qwen4-update.md) (Splash 1.7.7 vs oMLX M5 Pro, `nanoattention` v0.3.71, `Osaurus` JANG, Qwen4 Harness Leaderboard `temperature=0.2` loop trap, Looped Qwen4 `unsupported`).
