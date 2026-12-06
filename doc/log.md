@@ -13,6 +13,12 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-07] ingest | CodeGraph architectural audit & Qwen4 guidance conclusions for quake-metal spike
+
+- Indexed [`spikes/quake-metal/`](../spikes/quake-metal/) with **CodeGraph** (`15` files, `509` nodes, `1,811` edges) and documented the full audit and prompting/guidance conclusions in [doc/benchmarks/2026-12-06-droid-byok-spike-quake-metal.md](benchmarks/2026-12-06-droid-byok-spike-quake-metal.md).
+- Key findings: **5** runtime bugs (macOS Retina HiDPI mismatch in `hit_test_menu_button_at`, wall-clipping/floating enemies & feet-level LOS, stuck keys & OOB `menu.selected` across menu transitions, hardcoded `+X` enemy weapon & vertical rocket pole, ProMotion frame-rate-dependent arrow look), **3** UI/renderer module cycles (`font.rs`/`menu.rs` ↔ `renderer.rs`), **838 LOC** of dead/hallucinated code (`bsp.rs`, `render.rs`, `writer.rs`), copy-pasted helpers, and crate-wide `#![allow(unused_imports, unused_crate_dependencies)]` + 0% unit-tested `main.rs`.
+- Concluded that **~70–80%** of these defects are preventable with an upfront acyclic module-boundary contract, banning `#![allow(unused_*)]`, keeping `main.rs` thin, budgeting inter-phase cleanup + CodeGraph audits, and setting `baseModelId` in Droid BYOK, while niche binary spec recall (without fixtures) and `--language-only` visual/HiDPI checks remain model/harness ceilings.
+
 ## [2026-12-07] progress | Phase 7 menus, HUD labels, enemy cues & medipacks on Droid BYOK Quake-in-Metal spike (973 reqs, 67% ctx)
 
 - Addressed human playtest Round 2 feedback in [`spikes/quake-metal/`](../spikes/quake-metal/) via `t6` (`Qwen4-35B-A3B (Splash)`, `q4m-byok-spike-quake-phase7`): added zero-dependency 5×7 bitmap pixel font (`src/font.rs`), interactive `Main`/`Paused`/`Dead` menus (`src/menu.rs`, keyboard + mouse click, auto-open on death, auto mouse release), dynamic GPU HUD/dynamic vertex buffer growth, labeled HUD (`HEALTH`, `AMMO`, `SHOTGUN`/`ROCKET`, `KILLS`), enemy muzzle flash + visible 3D shot tracers + HUD directional damage indicator (4-dir NDC tested), 1-enemy initial spawn LOS limit, 4 bobbing red-cross medipacks (+25 HP), and `--scenario ui` showcase renders (**9,132 LOC**, **141/141** tests pass: `119` Rust unit + `22` `pytest`, `0` clippy/fmt/ruff warnings).

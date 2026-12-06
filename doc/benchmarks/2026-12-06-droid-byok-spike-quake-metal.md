@@ -108,7 +108,7 @@ All code below was authored 100% by `Qwen4-35B-A3B` in `t6` and independently ve
 
 | Area | Files | Lines | Verification |
 |---|---|---:|---|
-| **Core Quake engine** | `src/bsp.rs`, `src/map.rs`, `src/textures.rs`, `src/physics.rs`, `src/game.rs` | 4,395 | BSP v29 round-trip + malformed rejection, watertight enclosed E1M1 arena (strict every-triangle winding, containment, & 1-start-enemy LOS tests), 4 medipack pickups (+25 HP, no waste at 100 HP), 6 procedural 64×64 tiles, Quake `PM_AirAccelerate` bhop & stair step-up, shotgun/rocket/enemy tracers & muzzle flashes, lava hazard |
+| **Core Quake engine** | `src/bsp.rs`, `src/map.rs`, `src/textures.rs`, `src/physics.rs`, `src/game.rs` | 4,395 | Watertight enclosed E1M1 arena (strict every-triangle winding, containment, & 1-start-enemy LOS tests), 4 medipack pickups (+25 HP, no waste at 100 HP), 6 procedural 64×64 tiles, Quake `PM_AirAccelerate` bhop & stair step-up, shotgun/rocket/enemy tracers & muzzle flashes, lava hazard (*Note:* `bsp.rs` is unwired/self-consistent custom layout — see CodeGraph audit below) |
 | **Metal GPU 3D renderer, UI & CLI** | `src/renderer.rs`, `src/font.rs`, `src/menu.rs`, `src/headless.rs`, `src/main.rs`, `src/cli.rs`, `src/render.rs`, `src/writer.rs`, `src/lib.rs`, `src/shaders/{mesh,hud}.wgsl` | 4,169 | Real `wgpu 31.0.1` `Backends::METAL` on `Apple M5 Max`, DirectX/wgpu `[0,1]` depth, back-face culling (winding-tested), dynamic GPU vertex buffer growth, zero-dep 5×7 bitmap pixel font, `Main`/`Paused`/`Dead` keyboard+mouse menus, labeled HUD (`HEALTH`/`AMMO`/`SHOTGUN`/`KILLS`), directional damage indicator (4-dir NDC tested), macOS `CursorGrabMode::Locked` + `DeviceEvent::MouseMotion`, headless PNG + JSON (`idle`, `flythrough`, `combat`, `panorama`, `ui`) |
 | **Build & integration tests** | `mise.toml`, `Cargo.toml`, `pyproject.toml`, `tests/test_smoke.py` | 568 | `mise run --force test` (**119** unit + **22** `pytest` = **141/141 pass** in 5.61 s), `mise run lint` (`cargo check`, `clippy --all-targets -- -D warnings`, `cargo fmt --check` = **0 warnings**), `ruff check` + `ruff format --check` clean, `mise run render-demo` (16 showcase PNGs across `flythrough`, `combat`, `panorama`, `ui` visually verified) |
 | **Total** | **20 files** | **9,132** | Playable interactively via `cd spikes/quake-metal && mise run run` (starts on `QUAKE METAL` menu; `NEW GAME` captures mouse; `Esc` opens pause menu; death auto-opens `YOU DIED` menu) |
@@ -124,11 +124,65 @@ mise run --force test
 mise run lint
 ```
 
+## CodeGraph Architectural & Code Quality Audit
+
+After Phase 7 passed all 141 automated tests and visual frame checks, `spikes/quake-metal/` was indexed with **CodeGraph** (`15` files, `509` nodes, `1,811` edges; `8,439` Rust LOC = `6,363` production + `2,076` unit tests) to audit structural health beyond test pass rates.
+
+### Real Runtime Bugs Exposed
+
+| # | Severity | Location | Finding |
+|---|---|---|---|
+| **1** | High | `src/main.rs:580-593` | **Menu mouse hover/clicks broken on macOS Retina:** `hit_test_menu_button_at` divides physical `CursorMoved` pixels by `scale_factor()` (`2.0`) to get logical coordinates, then divides by `window.inner_size()` (which is *also* physical pixels). That compresses the entire screen into the top-left NDC quadrant (`x ∈ [-1, 0]`, `y ∈ [0, 1]`), making centered menu buttons (`y ∈ [-0.22, -0.02]`) unclickable with the mouse on HiDPI displays. |
+| **2** | High | `src/game.rs:679, 697-706, 774-791` | **Enemies walk through walls and float off the bridge:** `EnemyState::Chase` and `patrol_step` integrate `pos += vel * dt` with zero brush collision or gravity. `update_enemies` also casts `line_of_sight` from `enemy.pos` (feet, `z = 8`) rather than enemy eye height. |
+| **3** | Medium | `src/main.rs:225-228, 479-509, 532-535` | **Stuck keys & OOB menu selection across transitions:** Opening `Paused` or `Dead` never clears `self.keys`, and `handle_key` returns early on `!pressed` while a menu is open, swallowing key-up events (leaving movement/fire stuck on resume). `menu.selected` is never reset to `0` on menu transitions: selecting `EXIT` (index `2`) in `Paused` then dying (`Dead` has only indices `0..1`) leaves `Enter` silently doing nothing. |
+| **4** | Low | `src/renderer.rs:141-167` | **Hardcoded enemy weapon offset & vertical rocket pole:** Enemy weapon boxes are always placed at `[+12, 0, +30]` regardless of facing direction; firing a rocket straight up/down makes `fwd.cross(Vec3::Z) == 0` with no fallback (unlike `push_tracer` at `line 342`). |
+| **5** | Low | `src/main.rs:419-440` | **Frame-rate-dependent keyboard look:** `apply_look()` multiplies arrow-key rotation by constant `TICK_DT` (`1/60`) per render frame in `about_to_wait` instead of actual `elapsed` time, running 2× faster on 120 Hz ProMotion displays. |
+
+### Architectural Violations & Technical Debt
+
+1. **Three module dependency cycles (CodeGraph edge analysis):**
+   - `src/font.rs` ↔ `src/renderer.rs` (`9` / `5` edges)
+   - `src/menu.rs` ↔ `src/renderer.rs` (`9` / `2` edges)
+   - 3-cycle: `src/font.rs -> src/renderer.rs -> src/menu.rs -> src/font.rs`
+   - *Cause:* `HudVertex` is defined inside `src/renderer.rs` (1,990 LOC), forcing `font.rs` and `menu.rs` to depend on `renderer.rs` while `renderer.rs` imports both to build HUD geometry. Extracting a tiny leaf module for `HudVertex` + one shared `push_ndc_rect` breaks all three cycles.
+2. **God modules & oversized functions:**
+   - `src/renderer.rs` (**1,990 LOC**, 1,644 prod) combines wgpu setup (`Renderer::build`, **306 LOC**), static arena baking, dynamic 3D meshes (`build_dynamic_geometry`, **223 LOC**), viewmodel (**100 LOC**), gameplay HUD + screen effects (**173 LOC**), and offscreen readback (**74 LOC**).
+   - `src/map.rs::build_e1m1_arena` is **278 LOC** with fan-out **90** (highest in the crate).
+   - `src/main.rs::about_to_wait` (**108 LOC**) mixes simulation stepping, menu transitions, input handling, HUD assembly, and swapchain reconfiguration.
+3. **Split source of truth for map geometry:** `Renderer::build` (`src/renderer.rs:1262`) calls `crate::map::build_e1m1_arena()` internally instead of taking `&Arena` from `GameWorld`, leaving renderer and simulation with independent map copies.
+4. **838 LOC (~10% of crate) of dead, unwired, or hallucinated code:**
+   - `src/bsp.rs` (**696 LOC**, 32 `pub` symbols, **0** cross-file callers): never used by the engine, and its "Quake v29 BSP" format is fabricated (`Lump::Plans` typo, invented `AasBuild*` lump names, wrong struct sizes `face = 64B`, `plane = 16B`, `model = 48B` vs real Quake 1 BSP v29's `20B`/`20B`/`64B`). Tests only pass because `BspBuilder` writes the same invented layout its parser reads.
+   - `src/render.rs` (**94 LOC**) + `src/writer.rs` (**48 LOC**): Phase 1 CPU sky-gradient placeholder still exported in `src/lib.rs:26-27`. `src/headless.rs:17` imports `crate::writer::save_png` without calling it and duplicates PNG encoding in `save_png_raw` (`src/headless.rs:129-140`).
+   - Stale remnants: empty `App::handle_actions()` (`src/main.rs:654-656`) called every frame, window title still stating `Esc: quit` (`src/main.rs:644`), and `src/lib.rs:3-8` still referring to "upcoming Phase 3".
+5. **Copy-paste duplication:** identical 6-vertex NDC quad builder duplicated **3 times** (`renderer.rs:843`, `menu.rs:288`, `font.rs:204`); `normalize([f32; 3])` duplicated in `game.rs:867` and `physics.rs:186` despite `glam` being a dependency; `wgpu::SurfaceConfiguration` repeated 3 times in `main.rs`; frame-submission logic duplicated across `main.rs` and `headless.rs`.
+6. **Lint suppression & test blind spots:**
+   - `src/lib.rs:10` left `#![allow(unused_imports, unused_crate_dependencies)]` in place from Phase 2, silencing dead imports (`headless.rs:17`) under `clippy -D warnings`.
+   - `src/main.rs` (**657 LOC**) has **0% unit test coverage** — housing the Retina hit-test bug, stuck-key bug, and OOB menu index bug because pure input/menu logic was trapped inside `winit`'s `App` struct instead of a testable controller in `lib.rs`.
+
+## Guidance & Prompting Conclusions: Would Better Guidance Help Qwen?
+
+**Yes — significantly.** Across 7 phases (973 requests, 67% context), roughly **70–80%** of the defects surfaced by CodeGraph are directly preventable through upfront architectural guidance and mechanical gates, while **~20–30%** reflect real model/harness ceilings.
+
+### High-Leverage Guidance & Mechanical Gates (Prevent ~70–80% of Issues)
+
+| Practice | What It Prevents | Observed Evidence From This Spike |
+|---|---|---|
+| **Short upfront module-boundary & DAG contract** | Cycles (`font`/`menu` ↔ `renderer`), god-module accretion (`renderer.rs` 1,990 LOC), split `Arena` ownership | Incremental phase prompts without explicit module boundaries caused Qwen to layer new features onto existing files; once given crisp structural constraints, it followed them cleanly. |
+| **Ban `#![allow(unused_*)]` + enforce thin `main.rs`** | Dead imports, orphaned modules (`bsp.rs`, `render.rs`, `writer.rs`), untested Retina/input/menu logic | Every time Qwen received a concrete mathematical invariant or unit-testable contract (winding, NDC `[0,1]` depth, 4-dir damage angle, buffer overflow), it passed it and caught adjacent bugs autonomously. |
+| **Explicit inter-phase cleanup + CodeGraph check** | Compounding phase-over-phase debt, copy-pasted helpers (`push_rect` ×3), stale stubs (`handle_actions`) | Qwen optimizes for minimal diff to clear the current phase's tests and rarely initiates unprompted cross-file retirement past ~50% context unless cleanup is budgeted explicitly. |
+| **Set `baseModelId` in Droid BYOK config** | Shell-based Python file-patching fallbacks instead of native `Edit` tool calls | Running without `baseModelId` suppressed Droid's built-in editing/tool guidance on `t6`. |
+
+### Remaining Model & Setup Ceilings (~20–30%)
+
+1. **Niche binary format recall (`bsp.rs`):** Without a real `.bsp` fixture file or explicit struct byte layouts in context, a 35B MoE model can invent plausible-looking binary formats and validate them with self-consistent round-trip tests. External ground-truth fixtures are required for binary parsers.
+2. **Blind graphics & OS-specific interactive edge cases:** Running `--language-only` (`noImageSupport: true`) without a live GUI test harness leaves layout overlaps, sign flips, and macOS-specific `winit` details (`CursorGrabMode::Confined`, 2× Retina `PhysicalPosition` vs `PhysicalSize`) reliant on either visual inspection or real human playtesting.
+3. **Passive refactoring at large context:** Past ~50% context (~500k–680k tokens), `Qwen4-35B-A3B` remained fast (`248 tok/s`) and accurate on targeted local edits, but needed explicit prompts to delete obsolete modules or refactor shared utilities across files.
+
 ## Takeaways & Next Steps
 
 1. **Daily-driver verdict:** `Splash 1.7.7 + DFlash2` (`UD-Q6_K_XL`) is rock-solid for long-horizon Droid BYOK coding and playtest-iteration sessions on M5 Max 128 GB — sustaining **249.0 tok/s** decode (holding **248.1 tok/s** and **49.5%** DFlash2 acceptance at **67% / ~680k context**), **99.93%** prefix-cache reuse, **114.4 ms** p50 TTFT, **0** server errors across **973** requests, and **917,792 tokens** transparently restored from persistent SSD prefix cache across three `--idle-release 10m` cycles.
-2. **Invariant tests + visual review for blind graphics agents:** Because the daily driver runs `--language-only` (`noImageSupport: true`), pairing mathematical invariant tests (every-triangle winding, NDC near/far `[0, 1]`, 4-direction damage indicator NDC signs, 1-enemy spawn LOS, and dynamic HUD buffer capacity) with brief visual checks of headless UI renders catches layout and sign bugs immediately.
-3. **Practical Droid BYOK tuning:** Consider setting `"baseModelId"` on the `Qwen4-35B-A3B (Splash)` entry in `~/.factory/settings.json` (see [daily-driver-splash-qwen4.md](../runbooks/daily-driver-splash-qwen4.md)) to test whether inheriting built-in prompt/tool conventions eliminates fallback shell-based file edits.
+2. **Architecture & code-quality takeaway:** `Qwen4-35B-A3B` writes strong, test-passing Rust once requirements are concrete, but suffers accidental architectural decay across multi-phase builds when left without upfront module boundaries or cleanup passes. Pairing Qwen with an explicit acyclic module contract, banning `#![allow(unused_*)]`, keeping `main.rs` a thin shell, running a **CodeGraph** cycle/orphan audit per milestone, and supplying external fixtures / visual checks eliminates ~70–80% of the issues found in this audit.
+3. **Practical Droid BYOK tuning:** Set `"baseModelId"` on the `Qwen4-35B-A3B (Splash)` entry in `~/.factory/settings.json` (see [daily-driver-splash-qwen4.md](../runbooks/daily-driver-splash-qwen4.md)) so Droid applies built-in tool/editing guidance instead of falling back to ad-hoc shell patches.
 
 ## Related
 
