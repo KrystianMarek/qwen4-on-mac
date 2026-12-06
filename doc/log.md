@@ -13,6 +13,11 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-06] progress | Completed Phase 1 speed sweep: oMLX 0.8.5 vs mlx-serve 26.12.2 (oQ6e-mtp)
+
+- Recorded full 1.7k–130k + prefix-cache reuse + thinking-on + concurrency (1/2/4/8) + prose + `macmon` telemetry results in [doc/benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md](benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md).
+- Key split: `oMLX 0.8.5` led single-user decode (`171.2 → 100.1 tok/s` code, `124.2 tok/s` 32k thinking-on, `130–134 tok/s` prose) via faster MTP verify cycles (`~13.0 ms` vs `~16.6 ms`); `mlx-serve 26.12.2` led 14k–130k cold prefill (`+10–18.5%`), cached-prefix TTFT (`0.06–0.11 s` vs `0.24–1.84 s`, up to **19.7× faster**), `c=2` concurrency (`110` vs `69 tok/s`), peak RAM (`88.1` vs `91.2 GB`), and peak GPU temp (`90.3` vs `96.9 °C`).
+
 ## [2026-12-06] progress | Smoke-tested oMLX 0.8.5 & mlx-serve 26.12.2 on Qwen4-35B-A3B-oQ6e-mtp
 
 - Finished downloading `mlx-community/Qwen4-35B-A3B-oQ6e-mtp` (48.7 GB) and ran [`bench/smoke-test.py`](../bench/smoke-test.py) + 3-run 1k throughput checks on `oMLX 0.8.5` (MTP on: 179.8 tok/s decode / 4,009 prefill; MTP off: 121.0 / 4,158) and `mlx-serve 26.12.2` M5 NAX (MTP on `--no-pld`: 165.9 tok/s decode / 4,619 prefill; plain: 113.6 / 4,612).

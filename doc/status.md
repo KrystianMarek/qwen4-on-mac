@@ -8,7 +8,7 @@ _Last updated: 2026-12-06_
 
 ## In progress
 
-- **`q4m-baseline-engines`:** All 5 Tier 1 engines installed; **`mlx-community/Qwen4-35B-A3B-oQ6e-mtp` (48.7 GB) downloaded and smoke-tested on both `oMLX 0.8.5` (179.8 tok/s decode / 4,009 prefill w/ Lightning MTP) and `mlx-serve 26.12.2` (165.9 tok/s decode / 4,619 prefill w/ M5 NAX MTP)** — see [2026-12-06-oQ6e-mtp-smoke-tests.md](benchmarks/2026-12-06-oQ6e-mtp-smoke-tests.md). Remaining downloads for engine smoke tests: `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL` (52.2 GB, unlocks `Splash 1.7.7 + DFlash2`, `llama.cpp`, and `mlx-serve --mlx-gguf`) and `TensorFold/Qwen4-35B-A3B-TFQ-4.60` (44.4 GB).
+- **`q4m-baseline-engines` & `q4m-baseline-speed` (Phase 1 MLX done):** Completed full 1.7k–130k + reuse + thinking-on + concurrency + prose speed sweep on `oQ6e-mtp` comparing **`oMLX 0.8.5`** vs **`mlx-serve 26.12.2`** ([2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md](benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md)). `oMLX` led single-user decode (171.2 → 100.1 tok/s code, 124.2 tok/s 32k thinking-on); `mlx-serve` led cold prefill (+10–18.5%), 130k cached TTFT (**0.11 s vs 1.84 s**), c=2 concurrency (**110 vs 69 tok/s**), and thermals (90.3 vs 96.9 °C). Next: download `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL` (52.2 GB) to benchmark `Splash 1.7.7 + DFlash2`, `llama.cpp`, and `mlx-serve --mlx-gguf`.
 
 ## Done recently
 
