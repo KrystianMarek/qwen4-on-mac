@@ -82,16 +82,33 @@ Splash ships a native SwiftUI macOS app (`Splash.dmg`, macOS 26.4+, Apple M3+) t
 1. **Install:** Download [`Splash.dmg`](https://github.com/incoai/splash/releases/latest/download/Splash.dmg) from the latest GitHub release and drag `Splash.app` into `/Applications`.
 2. **Menu Bar widget:** Even after closing the main window, Splash stays in the macOS menu bar with a live serving indicator and popover to **Start, Stop, or Switch models**, monitor warmup/sleep/recovery, and copy the API URL.
 3. **Configure the designated local 6-bit model (zero re-download):**
-   - Open the **Server** screen → add local model folder `/Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL` and attach local DFlash2 draft `/Users/krystian/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2`.
-   - Under **Launch Options → Advanced**, set the ADR-0001 options:
-     - **Text only** (`--language-only`): On
-     - **Context length** (`--max-context`): `1024K` (or `Auto`, which selects `1,048,576`)
-     - **PLE memory** (`--ple-memory`): `off` (full 11.5 GB table in RAM)
-     - **Max concurrent requests** (`--max-concurrent-requests`): `8`
-     - **Default reasoning effort** (`--default-reasoning-effort`): `none`
-     - **Thinking token budget** (`--thinking-token-budget`): `2048`
-     - **Persistent cache** (`--persistent-cache`): On
-     - *(Optional Exact BF16 mode)*: **KV format** `bf16`, **Cached states** `exact`, **Activations** `bf16`, **Verify rows** `all`
+   - `Splash.app` only auto-detects Hub-cached models unless a local folder is registered under `ai.inco.splash` (`localModels` + `localModelFiles`). Quit `Splash.app` first, then either add them in the UI (**Server** screen → **Add Local Model** → `/Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL`, attach draft `/Users/krystian/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2`) or apply the exact ADR-0001 config in one command:
+
+     ```bash
+     python3 - <<'PY'
+     import plistlib, subprocess
+     MODEL = "/Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL"
+     DRAFT = "/Users/krystian/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2"
+     prefs = plistlib.loads(subprocess.check_output(["defaults", "export", "ai.inco.splash", "-"]))
+     prefs["localModels"] = [MODEL]
+     prefs["model"] = MODEL
+     prefs["localModelFiles"] = {MODEL: {"draft": DRAFT}}
+     prefs["launchOptions"] = {
+         "--max-context": "1048576",
+         "--max-concurrent-requests": "8",
+         "--language-only": "true",
+         "--ple-memory": "off",
+         "--persistent-cache": "true",
+         "--default-reasoning-effort": "none",
+         "--thinking-token-budget": "2048",
+         "--served-model-name": "qwen4",
+     }
+     subprocess.run(["defaults", "import", "ai.inco.splash", "-"], input=plistlib.dumps(prefs, fmt=plistlib.FMT_XML), check=True)
+     PY
+     ```
+
+   - Reopen `Splash.app`: the model appears pre-selected as **`UD-Q6_K_XL`** (served as both `local/UD-Q6_K_XL` and alias `qwen4`) with DFlash2 attached and all ADR-0001 launch options set. Click **Start** (starts offline in ~3–5 s with zero downloads).
+   - *(Optional Exact BF16 mode under **Launch Options → Advanced**)*: **KV cache** `16-bit`, **Cached state** `Exact`.
    - Built-in tabs also provide a native **Chat** window, **Server Logs + Embedded Terminal** drawer (`Cmd+J`), and one-click agent launchers.
 
 ### Option B — Built-In Browser WebUI (Already Included in CLI)
