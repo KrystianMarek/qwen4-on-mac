@@ -13,6 +13,7 @@ Each document either defines a **test scenario** (expected pipeline steps, comma
 
 | Document | Description | Status | Date |
 |----------|-------------|--------|------|
+| [2026-12-06-oQ6e-mtp-smoke-tests.md](2026-12-06-oQ6e-mtp-smoke-tests.md) | First live M5 Max 128 GB smoke tests & 1k throughput readings on `oMLX 0.8.5` and `mlx-serve 26.12.2` (`oQ6e-mtp`) | Complete | 2026-12-06 |
 | [qwen4-m5-max-protocol.md](qwen4-m5-max-protocol.md) | Standardized Tok/s and quality evaluation protocol for Qwen4-35B-A3B on M5 Max 128 GB | Active | 2026-12-05 |
 
 ## Related

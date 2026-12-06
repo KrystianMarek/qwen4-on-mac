@@ -164,8 +164,10 @@ def check_reasoning_effort(base_url, model, api_key):
     prompt = "How many prime numbers are between 10 and 30? Give the exact count."
     # Avoid low temperature (e.g., 0.0/0.2) when thinking is enabled; Qwen4
     # Harness Leaderboard showed low temperature induces reasoning loops.
-    for effort in ("off", "low", "high"):
-        is_thinking = effort != "off"
+    # Use OpenAI "none" (not Qwen4 raw "off"): both oMLX and mlx-serve disable
+    # thinking on "none", whereas mlx-serve ignores "off" and keeps thinking on.
+    for effort in ("none", "low", "high"):
+        is_thinking = effort != "none"
         payload = {
             "model": model,
             "messages": [{"role": "user", "content": prompt}],

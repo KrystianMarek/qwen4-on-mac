@@ -8,7 +8,7 @@ _Last updated: 2026-12-06_
 
 ## In progress
 
-- **`q4m-baseline-engines`:** All 5 Tier 1 engines (`oMLX 0.8.5`, `mlx-serve 26.12.2` NAX, `Splash 1.7.7`, `TensorFold 1.3.10`, `llama.cpp` Metal `2ed8d09`), `macmon 0.12.2`, and `hf 2.6.0` are installed and verified; [`bench/smoke-test.py`](../bench/smoke-test.py) is ready; `RadixArk/Qwen4-35B-A3B-Dflash2` (754 MB) is downloaded. Remaining step: download the three shared Qwen4-35B-A3B weight packs (~140 GB remaining; local WAN link measured at ~10.5 MB/s) and run per-engine smoke tests.
+- **`q4m-baseline-engines`:** All 5 Tier 1 engines installed; **`mlx-community/Qwen4-35B-A3B-oQ6e-mtp` (48.7 GB) downloaded and smoke-tested on both `oMLX 0.8.5` (179.8 tok/s decode / 4,009 prefill w/ Lightning MTP) and `mlx-serve 26.12.2` (165.9 tok/s decode / 4,619 prefill w/ M5 NAX MTP)** — see [2026-12-06-oQ6e-mtp-smoke-tests.md](benchmarks/2026-12-06-oQ6e-mtp-smoke-tests.md). Remaining downloads for engine smoke tests: `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL` (52.2 GB, unlocks `Splash 1.7.7 + DFlash2`, `llama.cpp`, and `mlx-serve --mlx-gguf`) and `TensorFold/Qwen4-35B-A3B-TFQ-4.60` (44.4 GB).
 
 ## Done recently
 

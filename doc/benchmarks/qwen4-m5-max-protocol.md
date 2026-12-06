@@ -50,7 +50,7 @@ B=bench/openai-bench.py
 # Note: omit presence_penalty (or set 0) for cross-engine parity because TensorFold returns HTTP 400 on non-zero presence_penalty.
 python3 "$B" --url http://localhost:8000/v1 --model <id> \
   --lengths 1024,8192,32768,131072 --max-tokens 256 --runs 3 --reuse \
-  --extra '{"reasoning_effort":"off","temperature":0.7,"top_p":0.8,"top_k":20}'
+  --extra '{"reasoning_effort":"none","temperature":0.7,"top_p":0.8,"top_k":20}'
 
 # 2. Thinking-on agentic sweep (Qwen recommended thinking sampling)
 python3 "$B" --url http://localhost:8000/v1 --model <id> \
@@ -65,7 +65,7 @@ python3 "$B" --url http://localhost:8000/v1 --model <id> \
 python3 "$B" --url http://localhost:8000/v1 --model <id> \
   --lengths 1024,8192,32768 --max-tokens 256 --runs 3 \
   --filler-file <prose.txt> --task "Summarise the text above in 300 words." \
-  --extra '{"reasoning_effort":"off","temperature":0.7,"top_p":0.8,"top_k":20,"presence_penalty":1.5}'
+  --extra '{"reasoning_effort":"none","temperature":0.7,"top_p":0.8,"top_k":20}'
 ```
 
 Also record per candidate:

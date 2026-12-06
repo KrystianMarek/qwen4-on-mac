@@ -13,6 +13,11 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-06] progress | Smoke-tested oMLX 0.8.5 & mlx-serve 26.12.2 on Qwen4-35B-A3B-oQ6e-mtp
+
+- Finished downloading `mlx-community/Qwen4-35B-A3B-oQ6e-mtp` (48.7 GB) and ran [`bench/smoke-test.py`](../bench/smoke-test.py) + 3-run 1k throughput checks on `oMLX 0.8.5` (MTP on: 179.8 tok/s decode / 4,009 prefill; MTP off: 121.0 / 4,158) and `mlx-serve 26.12.2` M5 NAX (MTP on `--no-pld`: 165.9 tok/s decode / 4,619 prefill; plain: 113.6 / 4,612).
+- Recorded results and 4 operational catches (`trust_remote_code: true` for oMLX, `"reasoning_effort": "none"` cross-engine thinking-off contract, prompt-copy drafting parity, and `mlx-serve` `qwen4_exp` DFlash2 plugin gap) in [doc/benchmarks/2026-12-06-oQ6e-mtp-smoke-tests.md](benchmarks/2026-12-06-oQ6e-mtp-smoke-tests.md); updated [`bench/smoke-test.py`](../bench/smoke-test.py) and [doc/benchmarks/qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md).
+
 ## [2026-12-06] ingest | Cataloged live Hugging Face Qwen4 4-bit & 6-bit Mac builds
 
 - Queried Hugging Face Hub API (229 Qwen4 repos) and documented Mac-runnable 4-bit & 6-bit builds (stock + abliterated/uncensored across MLX, GGUF, TensorFold TFQ, and Osaurus JANG) in [doc/sources/2026-12-06-hf-qwen4-mac-builds-catalog.md](sources/2026-12-06-hf-qwen4-mac-builds-catalog.md).
