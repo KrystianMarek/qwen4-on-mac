@@ -13,7 +13,7 @@ This directory contains implementation plans, feature roadmaps, and design docum
 
 | Plan | Description | Status | Date |
 |------|-------------|--------|------|
-| _none yet_ | — | — | — |
+| [2026-12-06-6bit-quality-eval.md](2026-12-06-6bit-quality-eval.md) | 6-bit quality, speculative equivalence, coding-agent termination, and 32k/128k retrieval evaluation (`q4m-baseline-quality`) | Planning | 2026-12-06 |
 
 Status vocabulary: `Planning` → `Approved` → `Active` → `Complete` / `Superseded` / `Parked` / `Disabled`.
 

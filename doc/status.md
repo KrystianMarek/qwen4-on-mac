@@ -8,7 +8,7 @@ _Last updated: 2026-12-06_
 
 ## In progress
 
-- **`q4m-baseline-engines` & `q4m-baseline-speed` (4 of 5 Tier 1 engines done):** Completed Phase 2 GGUF sweep on `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL` ([2026-12-06-phase2-gguf-splash-llama-mlx-serve.md](benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md)). **`Splash 1.7.7 + DFlash2`** leads all decode & cache-reuse metrics (**246.4 → 235.6 tok/s** code decode from 1.7k to 130k context, **0.03–0.05 s** cached TTFT, **192.1 / 176.3 tok/s** thinking-on, **238–243 tok/s** even in exact BF16 KV mode); **`mlx-serve 26.12.2`** leads cold prefill past 14k (**4,906 → 3,442 tok/s**) and runs coolest (`90.3 °C`); **`oMLX 0.8.5`** leads MLX-native decode (**171.2 → 100.1 tok/s**); **`llama.cpp 2ed8d09`** (`draft-mtp`) is the low-power reliability oracle (`106.5 → 69.7 tok/s`, `0.03–0.06 s` cached TTFT). Remaining Tier 1 engine: **`TensorFold 1.3.10`** (`TensorFold/Qwen4-35B-A3B-TFQ-4.60`, 44.4 GB), then **`q4m-baseline-quality`**.
+- **`q4m-baseline-quality` (Planning — awaiting approval):** Cycle 1 scoped to **6-bit quants (`UD-Q6_K_XL` and `oQ6e-mtp`)** because all 4 verified engines already hit 100–246 tok/s single-stream at 6-bit; sub-6-bit TensorFold (`TFQ-4.60`) deferred to `q4m-sub6bit-tensorfold`. Saved quality evaluation plan in [2026-12-06-6bit-quality-eval.md](plans/2026-12-06-6bit-quality-eval.md) covering 5 programmatic suites across `Splash 1.7.7 + DFlash2` (default INT8 KV vs exact BF16 KV), `oMLX 0.8.5`, `mlx-serve 26.12.2`, and `llama.cpp 2ed8d09`.
 
 ## Done recently
 
@@ -19,14 +19,15 @@ _Last updated: 2026-12-06_
 
 ## Blocked / waiting
 
-- `q4m-baseline-speed` and `q4m-baseline-quality` are blocked on `q4m-baseline-engines`.
-- `q4m-baseline-pareto` is blocked on `q4m-baseline-speed` and `q4m-baseline-quality`.
+- `q4m-baseline-quality` is awaiting plan approval on [2026-12-06-6bit-quality-eval.md](plans/2026-12-06-6bit-quality-eval.md).
+- `q4m-baseline-pareto` is blocked on `q4m-baseline-quality`.
+- `q4m-sub6bit-tensorfold` is parked (optional follow-up if sub-6-bit evaluation is desired later).
 
 ## Next up
 
-1. Finish `q4m-baseline-engines`: download `mlx-community/Qwen4-35B-A3B-oQ6e-mtp` (first anchor for `oMLX` + `mlx-serve`), `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL` (for `Splash 1.7.7 + DFlash2`, `llama.cpp`, and `mlx-serve --mlx-gguf`), and `TensorFold/Qwen4-35B-A3B-TFQ-4.60`, then run [`bench/smoke-test.py`](../bench/smoke-test.py) against each engine.
-2. Execute `q4m-baseline-speed` using [`bench/openai-bench.py`](../bench/openai-bench.py) per [qwen4-m5-max-protocol.md](benchmarks/qwen4-m5-max-protocol.md).
-3. Execute `q4m-baseline-quality` to measure real coding, tool-calling, and coding-agent termination quality across the finalists.
+1. Approve [2026-12-06-6bit-quality-eval.md](plans/2026-12-06-6bit-quality-eval.md) and implement `bench/quality-eval.py` + self-tests.
+2. Run Suites 1–5 across all 5 six-bit configurations (`splash-default`, `splash-exact`, `omlx-mtp`, `mlx-serve-mtp`, `llama-mtp`).
+3. Complete `q4m-baseline-pareto` with the empirical Tok/s vs quality Pareto frontier and default setup ADR.
 
 ## Related
 

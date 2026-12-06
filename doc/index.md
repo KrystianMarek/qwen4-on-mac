@@ -45,6 +45,7 @@ Status: ✅ live · 🚧 stub / planned
 | Page / Area | Summary |
 |---|---|
 | [plans/](plans/README.md) | Implementation plans and task tracking |
+| [plans/2026-12-06-6bit-quality-eval.md](plans/2026-12-06-6bit-quality-eval.md) | Implementation plan for 6-bit quality & coding-agent evaluation (`q4m-baseline-quality`) |
 | [runbooks/](runbooks/README.md) | Operational procedures (incl. [wiki-lint](runbooks/wiki-lint.md)) |
 | [development/](development/README.md) | Developer guides, setup, post-mortems |
 | [benchmarks/](benchmarks/README.md) | E2E verification scenarios and benchmark runs |

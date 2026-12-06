@@ -13,6 +13,11 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-06] decision | Scoped Cycle 1 to 6-bit quants (>=100 tok/s achieved) and drafted quality evaluation plan
+
+- User confirmed focusing Cycle 1 on 6-bit quants (`UD-Q6_K_XL` and `oQ6e-mtp`) since all four verified engines already hit 100–246 tok/s single-stream; deferred 4.6-bit `TensorFold 1.3.10` (`TFQ-4.60`) to `q4m-sub6bit-tensorfold`.
+- Closed `q4m-baseline-engines` and `q4m-baseline-speed` for the 6-bit scope and saved the 5-suite quality evaluation plan in [doc/plans/2026-12-06-6bit-quality-eval.md](plans/2026-12-06-6bit-quality-eval.md) ahead of `q4m-baseline-quality`.
+
 ## [2026-12-06] progress | Completed Phase 2 GGUF sweep: Splash 1.7.7 + DFlash2, llama.cpp, mlx-serve --mlx-gguf
 
 - Downloaded `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL` (52.2 GB) and completed smoke tests + full 4-sweep benchmarks for **`Splash 1.7.7 + DFlash2`** and **`llama.cpp` (`2ed8d09`, `draft-mtp`)**, plus smoke check for **`mlx-serve 26.12.2 --mlx-gguf`** (no MTP yet, 80.9 tok/s) and exact BF16 KV control on `Splash` (**238–243 tok/s**).
