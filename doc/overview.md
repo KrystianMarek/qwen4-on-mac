@@ -12,6 +12,10 @@ project evolves. Start here, then follow the links.
 **Package manager:** `uv` (Python), Homebrew (`brew` for inference engines).
 **Issue tracker:** `bd` with prefix `q4m`.
 
+## Current Default Setup (Cycle 1 Complete — 2026-12-06)
+
+Per [ADR-0001](decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md), the empirical 6-bit Pareto winner on this M5 Max 128 GB is **`Splash 1.7.7 + RadixArk/Qwen4-35B-A3B-Dflash2`** on **`unsloth/Qwen4-35B-A3B-GGUF` (`UD-Q6_K_XL`)**: **246 → 236 tok/s** code decode from 1.7k to 130k context, **0.05–0.07 s** cached TTFT at 140k tokens, **12/12** tool calling, **6/6** coding-agent patch termination, **14/16** coding `pass@1` at `reasoning_effort="none"` (`2.29 s/solved`), and **4/4** retrieval at 36k & 140k tokens — with **`--thinking-token-budget 2048`** eliminating thinking truncations when `reasoning_effort="high"` is used. Retained secondary profiles: **`mlx-serve 26.12.2`** (fastest cold prefill past 14k, coolest at `90.3 °C`) and **`llama.cpp 2ed8d09`** (`8/8` exact greedy reference oracle, `20 W` median GPU). Full reports: [Phase 1 Speed](benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md) · [Phase 2 Speed](benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md) · [6-Bit Quality](benchmarks/2026-12-06-6bit-quality-eval.md).
+
 ## Runner Landscape (refreshed 2026-12-06)
 
 Synthesized from the [2026-12-04 baseline](sources/2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md), the [2026-12-06 web cross-check](sources/2026-12-06-web-macos-runners-landscape.md), the [2026-12-06 Spock's Research Desk update](sources/2026-12-06-spocks-research-desk-qwen4-update.md), and our [CodeGraph engine analysis](architecture/qwen4-engine-codegraph-analysis.md) for **`Qwen4-35B-A3B`** (35B total / ~3.8B active MoE, ~20B n-gram embedding table, ~2B MTP head, 1M native context, native multimodal, Apache 2.0):

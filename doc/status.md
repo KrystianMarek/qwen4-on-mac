@@ -8,9 +8,11 @@ _Last updated: 2026-12-06_
 
 ## In progress
 
-- **`q4m-baseline-quality` (Planning — awaiting approval):** Cycle 1 scoped to **6-bit quants (`UD-Q6_K_XL` and `oQ6e-mtp`)** because all 4 verified engines already hit 100–246 tok/s single-stream at 6-bit; sub-6-bit TensorFold (`TFQ-4.60`) deferred to `q4m-sub6bit-tensorfold`. Saved quality evaluation plan in [2026-12-06-6bit-quality-eval.md](plans/2026-12-06-6bit-quality-eval.md) covering 5 programmatic suites across `Splash 1.7.7 + DFlash2` (default INT8 KV vs exact BF16 KV), `oMLX 0.8.5`, `mlx-serve 26.12.2`, and `llama.cpp 2ed8d09`.
+- _No active Cycle 1 blockers._ Core 6-bit baseline (`q4m-baseline-engines`, `q4m-baseline-speed`, `q4m-baseline-quality`, `q4m-baseline-pareto`) is **complete** with [ADR-0001](decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md) accepted.
 
 ## Done recently
+
+- **2026-12-06:** Completed `q4m-baseline-quality` & `q4m-baseline-pareto`: implemented [`bench/quality-eval.py`](../bench/quality-eval.py) + self-tests, ran all 5 suites across all five 6-bit configurations + `--thinking-token-budget 2048` control ([2026-12-06-6bit-quality-eval.md](benchmarks/2026-12-06-6bit-quality-eval.md)), and recorded the default setup in [ADR-0001](decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md) (`Splash 1.7.7 + DFlash2` on `UD-Q6_K_XL`).
 
 - **2026-12-06:** Cross-checked `spocks-research-desk` commits `5fc08c5d` & `32e2b3df` ([2026-12-06-spocks-research-desk-qwen4-update.md](sources/2026-12-06-spocks-research-desk-qwen4-update.md)), cloned all 6 relevant engine repos into gitignored `external/`, indexed them with `codegraph`, and documented code-verified findings in [qwen4-engine-codegraph-analysis.md](architecture/qwen4-engine-codegraph-analysis.md) (oMLX grammar-only auto-thinking-budget, TensorFold HTTP 400 on `presence_penalty`, Splash root `tokenizer.json` requirement, `mlx-serve --mlx-gguf` 3-way GGUF reuse, Harness Leaderboard `temperature=0.2` reasoning-loop trap, Looped Qwen4 exclusion).
 
@@ -19,15 +21,12 @@ _Last updated: 2026-12-06_
 
 ## Blocked / waiting
 
-- `q4m-baseline-quality` is awaiting plan approval on [2026-12-06-6bit-quality-eval.md](plans/2026-12-06-6bit-quality-eval.md).
-- `q4m-baseline-pareto` is blocked on `q4m-baseline-quality`.
-- `q4m-sub6bit-tensorfold` is parked (optional follow-up if sub-6-bit evaluation is desired later).
+- `q4m-sub6bit-tensorfold` is parked (P3 optional follow-up if sub-6-bit evaluation or future >=6-bit TensorFold Metal builds are desired).
 
 ## Next up
 
-1. Approve [2026-12-06-6bit-quality-eval.md](plans/2026-12-06-6bit-quality-eval.md) and implement `bench/quality-eval.py` + self-tests.
-2. Run Suites 1–5 across all 5 six-bit configurations (`splash-default`, `splash-exact`, `omlx-mtp`, `mlx-serve-mtp`, `llama-mtp`).
-3. Complete `q4m-baseline-pareto` with the empirical Tok/s vs quality Pareto frontier and default setup ADR.
+1. Use the accepted [ADR-0001](decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md) setup (`Splash 1.7.7 + DFlash2` on `UD-Q6_K_XL`) in real daily coding-agent workflows (e.g., Claude Code / OpenCode / Codex).
+2. Optional follow-ups: test `oQ8e-mtp` (8-bit, 62 GB) vs 6-bit `UD-Q6_K_XL`, re-test `mlx-serve` / `oMLX` once DFlash2 support lands for `qwen4_exp`, or unpark `q4m-sub6bit-tensorfold`.
 
 ## Related
 

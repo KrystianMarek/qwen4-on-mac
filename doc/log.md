@@ -13,6 +13,11 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-06] decision | Completed 6-bit quality eval & accepted ADR-0001 (Splash 1.7.7 + DFlash2 on UD-Q6_K_XL)
+
+- Implemented [`bench/quality-eval.py`](../bench/quality-eval.py) and [`bench/test_quality_eval.py`](../bench/test_quality_eval.py) (6/6 self-tests, 16/16 reference solutions passing) and ran all 5 suites across `splash-default`, `splash-exact`, `omlx-mtp`, `mlx-serve-mtp`, and `llama-mtp` plus Splash `--thinking-token-budget 2048` control ([doc/benchmarks/2026-12-06-6bit-quality-eval.md](benchmarks/2026-12-06-6bit-quality-eval.md)).
+- Accepted [doc/decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md](decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md): **`Splash 1.7.7 + DFlash2`** (`UD-Q6_K_XL`) is the empirical 6-bit Pareto winner (**246 → 236 tok/s** decode, **0.07 s** 140k cached TTFT, **12/12** tool calling, **6/6** agent patches, **14/16** coding `none`, **4/4** 36k & 140k retrieval, zero quality loss vs exact BF16 KV, and 0 thinking truncations with `--thinking-token-budget 2048`). Closed `q4m-baseline-quality` and `q4m-baseline-pareto`.
+
 ## [2026-12-06] decision | Scoped Cycle 1 to 6-bit quants (>=100 tok/s achieved) and drafted quality evaluation plan
 
 - User confirmed focusing Cycle 1 on 6-bit quants (`UD-Q6_K_XL` and `oQ6e-mtp`) since all four verified engines already hit 100–246 tok/s single-stream; deferred 4.6-bit `TensorFold 1.3.10` (`TFQ-4.60`) to `q4m-sub6bit-tensorfold`.

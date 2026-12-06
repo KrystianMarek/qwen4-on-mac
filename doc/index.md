@@ -36,6 +36,7 @@ Status: ✅ live · 🚧 stub / planned
 | [architecture/](architecture/README.md) | System design, component / concept pages |
 | [architecture/qwen4-engine-codegraph-analysis.md](architecture/qwen4-engine-codegraph-analysis.md) | CodeGraph & source analysis of 6 cloned Apple Silicon Qwen4 engines (`omlx`, `mlx-serve`, `splash`, `TensorFold`, `nanoattention`, `llama.cpp`) |
 | [decisions/](decisions/README.md) | Architecture Decision Records (ADRs) |
+| [decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md](decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md) | Accepted default 6-bit `Qwen4-35B-A3B` setup on M5 Max 128 GB (`Splash 1.7.7 + DFlash2` on `UD-Q6_K_XL`) |
 | [considerations/](considerations/README.md) | Open trade-offs, risks, unresolved questions |
 | [considerations/tok-s-vs-quality-tradeoffs.md](considerations/tok-s-vs-quality-tradeoffs.md) | Open trade-offs across oMLX, mlx-serve, Splash, TensorFold, llama.cpp, quants, MTP/DFlash2, and reasoning effort |
 | [vision/](vision/README.md) | Exploratory product ideas and future concepts |
@@ -49,6 +50,7 @@ Status: ✅ live · 🚧 stub / planned
 | [runbooks/](runbooks/README.md) | Operational procedures (incl. [wiki-lint](runbooks/wiki-lint.md)) |
 | [development/](development/README.md) | Developer guides, setup, post-mortems |
 | [benchmarks/](benchmarks/README.md) | E2E verification scenarios and benchmark runs |
+| [benchmarks/2026-12-06-6bit-quality-eval.md](benchmarks/2026-12-06-6bit-quality-eval.md) | 5-suite 6-bit quality evaluation (greedy parity, tools, agent patches, coding `pass@1`, 36k/140k retrieval) across all 5 configs |
 | [benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md](benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md) | Phase 2 GGUF sweep (`Splash 1.7.7 + DFlash2`, `llama.cpp`, `mlx-serve --mlx-gguf`) & 4-engine M5 Max 6-bit leaderboard |
 | [benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md](benchmarks/2026-12-06-omlx-vs-mlx-serve-oQ6e-mtp.md) | Phase 1 M5 Max speed sweep (1.7k–130k, reuse, thinking-on, c=1..8, prose, `macmon`): `oMLX 0.8.5` vs `mlx-serve 26.12.2` on `oQ6e-mtp` |
 | [benchmarks/2026-12-06-oQ6e-mtp-smoke-tests.md](benchmarks/2026-12-06-oQ6e-mtp-smoke-tests.md) | First live M5 Max 128 GB smoke tests & 1k throughput readings on `oMLX 0.8.5` and `mlx-serve 26.12.2` (`oQ6e-mtp`) |

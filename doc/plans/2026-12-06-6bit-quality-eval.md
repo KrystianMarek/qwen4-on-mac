@@ -75,11 +75,11 @@ A single standard-library-only Python 3 script (`bench/quality-eval.py`) targeti
 
 ## Tasks
 
-- [ ] Implement `bench/quality-eval.py` (standard-library-only, modular suite runner with `--suites`, `--effort`, `--json-out`, `--md-out`, and isolated execution sandbox for Suite 4).
-- [ ] Add self-check unit test (`bench/test_quality_eval.py`) validating grading logic, sandbox isolation, and reference solutions (16/16 reference solutions must pass their own test harnesses).
-- [ ] Run Suites 1–5 one engine at a time under clean M5 Max conditions (`splash-default`, `splash-exact`, `omlx-mtp`, `mlx-serve-mtp`, `llama-mtp`).
-- [ ] Record dated quality report in `doc/benchmarks/2026-12-06-6bit-quality-eval.md` and update `doc/benchmarks/README.md`, `doc/index.md`, `doc/status.md`, and `doc/log.md`.
-- [ ] Close `q4m-baseline-quality` and proceed to `q4m-baseline-pareto` (Pareto synthesis + default setup ADR).
+- [x] Implement `bench/quality-eval.py` (standard-library-only, modular suite runner with `--suites`, `--effort`, `--json-out`, and isolated execution sandbox for Suite 4).
+- [x] Add self-check unit test (`bench/test_quality_eval.py`) validating grading logic, sandbox isolation, and reference solutions (16/16 reference solutions pass).
+- [x] Run Suites 1–5 one engine at a time under clean M5 Max conditions (`splash-default`, `splash-exact`, `omlx-mtp`, `mlx-serve-mtp`, `llama-mtp`, plus Splash `--thinking-token-budget 2048` control).
+- [x] Record dated quality report in `doc/benchmarks/2026-12-06-6bit-quality-eval.md` and update `doc/benchmarks/README.md`, `doc/index.md`, `doc/status.md`, and `doc/log.md`.
+- [x] Close `q4m-baseline-quality` and complete `q4m-baseline-pareto` ([ADR-0001](../decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md)).
 
 ## Milestones
 

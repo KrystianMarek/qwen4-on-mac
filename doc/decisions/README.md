@@ -51,7 +51,7 @@ Proposed → Accepted → [Deprecated | Superseded]
 
 | ADR | Title | Status | Date |
 |-----|-------|--------|------|
-| _none yet_ | — | — | — |
+| [ADR-0001](ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md) | Default 6-Bit `Qwen4-35B-A3B` Setup on Apple M5 Max 128 GB (`Splash 1.7.7 + DFlash2` on `UD-Q6_K_XL`) | Accepted | 2026-12-06 |
 
 ---
 
