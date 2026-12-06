@@ -71,6 +71,38 @@ Ready · unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL · context 1024K · text only · 
   - **Default coding, tool calls, refactors, long-context lookups:** `"reasoning_effort": "none"`, `temperature=0.7`, `top_p=0.8`, `top_k=20` (server defaults to `none` via `--default-reasoning-effort none`)
   - **Deep debugging / multi-step architecture:** `"reasoning_effort": "high"`, `temperature=1.0`, `top_p=0.95`, `top_k=20` (server enforces `--thinking-token-budget 2048` automatically to prevent length truncations; pass per-request `thinking_token_budget: 4096` for extra-hard tasks)
 
+### Step 3 — Factory Droid (BYOK Custom Model)
+
+Add `Qwen4-35B-A3B (Splash)` to `customModels` (plus a `900,000`-token `compactionTokenLimitPerModel` override) in `~/.factory/settings.json`:
+
+```json
+{
+  "customModels": [
+    {
+      "model": "qwen4",
+      "id": "custom:Qwen4-35B-A3B-(Splash)-0",
+      "baseUrl": "http://127.0.0.1:8000/v1",
+      "provider": "generic-chat-completion-api",
+      "displayName": "Qwen4-35B-A3B (Splash)",
+      "maxOutputTokens": 32768,
+      "maxContextLimit": 1015808,
+      "reasoningEffort": "off",
+      "noImageSupport": true
+    }
+  ],
+  "compactionTokenLimitPerModel": {
+    "custom:Qwen4-35B-A3B-(Splash)-0": 900000,
+    "qwen4": 900000
+  }
+}
+```
+
+Select **Qwen4-35B-A3B (Splash)** via `/model` (with `off`, `low`, `medium`, `high` reasoning selector support) or run headlessly:
+
+```bash
+droid exec -m "custom:Qwen4-35B-A3B-(Splash)-0" "Your prompt"
+```
+
 ## Managing Splash (GUI App, Menu Bar Widget, WebUI, CLI & `launchd`)
 
 Splash is **not CLI-only**. You can manage the exact same designated daily-driver configuration in four ways:
