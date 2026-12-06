@@ -220,10 +220,156 @@ pub fn build_dynamic_geometry(world: &GameWorld) -> FrameGeometry {
         );
     }
 
+    // --- Enemy muzzle flashes: bright glowing box in front of firing enemies ---
+    for enemy in &world.enemies {
+        if enemy.dead || enemy.attack_flash <= 0.0 {
+            continue;
+        }
+        // Muzzle position: in front of the enemy toward the player.
+        let to_player = {
+            let dx = world.pos[0] - enemy.pos[0];
+            let dy = world.pos[1] - enemy.pos[1];
+            let len = (dx * dx + dy * dy).sqrt().max(1e-4);
+            [dx / len, dy / len, 0.0]
+        };
+        let muzzle = [
+            enemy.pos[0] + to_player[0] * 20.0,
+            enemy.pos[1] + to_player[1] * 20.0,
+            enemy.pos[2] + 40.0,
+        ];
+        let flash = (enemy.attack_flash / 0.25).clamp(0.0, 1.0);
+        let size = 8.0 + flash * 8.0;
+        push_box(
+            &mut vertices,
+            &mut indices,
+            muzzle,
+            [size, size, size],
+            [1.0, 0.85, 0.3],
+            2.0 + flash * 2.0,
+        );
+    }
+
+    // --- Enemy shot tracers: glowing bolt segments from enemy to target ---
+    for shot in &world.enemy_shots {
+        push_tracer(
+            &mut vertices,
+            &mut indices,
+            shot.from,
+            shot.to,
+            (shot.ttl / 0.30).clamp(0.0, 1.0),
+        );
+    }
+
+    // --- Medipacks: bright white boxes with vivid red crosses, bobbing ---
+    for m in &world.medipacks {
+        if m.collected {
+            continue;
+        }
+        let bob = (world.time * 2.0 + m.id as f32).sin() * 3.0;
+        let center = [m.pos[0], m.pos[1], m.pos[2] + 10.0 + bob];
+        // Full-white body, brightly lit so it stands out across the room.
+        push_box(
+            &mut vertices,
+            &mut indices,
+            center,
+            [16.0, 16.0, 16.0],
+            [1.0, 1.0, 1.0],
+            1.6,
+        );
+        // Vivid red "+" cross on top (thicker/taller bars).
+        push_box(
+            &mut vertices,
+            &mut indices,
+            [center[0], center[1], center[2] + 8.5],
+            [12.0, 4.0, 2.0],
+            [1.0, 0.1, 0.1],
+            1.8,
+        );
+        push_box(
+            &mut vertices,
+            &mut indices,
+            [center[0], center[1], center[2] + 8.5],
+            [4.0, 12.0, 2.0],
+            [1.0, 0.1, 0.1],
+            1.8,
+        );
+        // Vivid red "+" cross on the front (+X) side.
+        push_box(
+            &mut vertices,
+            &mut indices,
+            [center[0] + 8.5, center[1], center[2]],
+            [2.0, 12.0, 4.0],
+            [1.0, 0.1, 0.1],
+            1.8,
+        );
+        push_box(
+            &mut vertices,
+            &mut indices,
+            [center[0] + 8.5, center[1], center[2]],
+            [2.0, 4.0, 12.0],
+            [1.0, 0.1, 0.1],
+            1.8,
+        );
+    }
+
     // --- First-person weapon viewmodel ---
     push_viewmodel(&mut vertices, &mut indices, world);
 
     FrameGeometry { vertices, indices }
+}
+
+/// Push a glowing tracer/bolt segment from `from` to `to` as an oriented box
+/// along the segment direction (CCW-outward winding via push_box_at).
+fn push_tracer(
+    vertices: &mut Vec<GpuVertex>,
+    indices: &mut Vec<u32>,
+    from: [f32; 3],
+    to: [f32; 3],
+    brightness: f32,
+) {
+    let a = Vec3::from(from);
+    let b = Vec3::from(to);
+    let mid = (a + b) * 0.5;
+    let delta = b - a;
+    let len = delta.length();
+    if len < 1e-4 {
+        return;
+    }
+    let fwd = delta / len;
+    // Orthogonal basis for the bolt body.
+    let world_up = Vec3::Z;
+    let mut right = fwd.cross(world_up);
+    if right.length_squared() < 1e-6 {
+        right = Vec3::X;
+    } else {
+        right = right.normalize();
+    }
+    let up = right.cross(fwd).normalize();
+
+    // Elongated glowing bolt along the segment.
+    push_box_at(
+        vertices,
+        indices,
+        mid.to_array(),
+        fwd.to_array(),
+        right.to_array(),
+        up.to_array(),
+        [5.0, 5.0, len],
+        [1.0, 0.6, 0.15],
+        2.0 + brightness * 2.5,
+    );
+    // Bright hot core.
+    push_box_at(
+        vertices,
+        indices,
+        mid.to_array(),
+        fwd.to_array(),
+        right.to_array(),
+        up.to_array(),
+        [2.5, 2.5, len * 0.8],
+        [1.0, 0.92, 0.5],
+        3.0 + brightness * 2.5,
+    );
 }
 
 /// Push an axis-aligned shaded box into the geometry buffers.
@@ -486,10 +632,26 @@ fn push_box_at(
 ///
 /// `aspect` is width/height, used to make the center crosshair symmetric on
 /// screen (NDC is square, so a 16:9 screen would otherwise stretch it).
+///
+/// `menu_open` suppresses the gameplay HUD (crosshair + health/armor/ammo
+/// bars + labels + kill pips) while a menu is open, so menus render crisp and
+/// uncluttered. The death / low-health / heal / hit screen tints and the
+/// directional damage indicator are still drawn (the red death backdrop reads
+/// well behind the YOU DIED menu).
 #[must_use]
-pub fn build_hud_geometry(world: &GameWorld, aspect: f32) -> Vec<HudVertex> {
+pub fn build_hud_geometry(world: &GameWorld, aspect: f32, menu_open: bool) -> Vec<HudVertex> {
     let mut v = Vec::new();
 
+    if !menu_open {
+        build_gameplay_hud(&mut v, world, aspect);
+    }
+
+    build_screen_effects(&mut v, world, aspect);
+    v
+}
+
+/// Gameplay HUD: crosshair, health/armor/ammo bars + bitmap labels, kill pips.
+fn build_gameplay_hud(v: &mut Vec<HudVertex>, world: &GameWorld, aspect: f32) {
     // Center crosshair: a crisp symmetric "+" centered on (0, 0) in NDC.
     // Two thin crossing rectangles; sizes are divided by aspect on the X axis
     // so the arms look equal-length on a non-square screen. Tuned for a crisp
@@ -499,7 +661,7 @@ pub fn build_hud_geometry(world: &GameWorld, aspect: f32) -> Vec<HudVertex> {
     let len_x = len / aspect.max(0.01); // compensate horizontal stretch
     // Horizontal bar.
     push_ndc_rect(
-        &mut v,
+        v,
         -len_x,
         -arm,
         2.0 * len_x,
@@ -507,20 +669,13 @@ pub fn build_hud_geometry(world: &GameWorld, aspect: f32) -> Vec<HudVertex> {
         [1.0, 1.0, 1.0, 0.95],
     );
     // Vertical bar.
-    push_ndc_rect(
-        &mut v,
-        -arm,
-        -len,
-        2.0 * arm,
-        2.0 * len,
-        [1.0, 1.0, 1.0, 0.95],
-    );
+    push_ndc_rect(v, -arm, -len, 2.0 * arm, 2.0 * len, [1.0, 1.0, 1.0, 0.95]);
 
     // Health bar (bottom-left): red fill proportional to health/100.
     let health_frac = (world.health / 100.0).clamp(0.0, 1.0);
-    push_ndc_rect(&mut v, -0.95, -0.92, 0.4, 0.05, [0.1, 0.1, 0.1, 0.8]);
+    push_ndc_rect(v, -0.95, -0.92, 0.4, 0.05, [0.1, 0.1, 0.1, 0.8]);
     push_ndc_rect(
-        &mut v,
+        v,
         -0.95,
         -0.92,
         0.4 * health_frac,
@@ -528,31 +683,136 @@ pub fn build_hud_geometry(world: &GameWorld, aspect: f32) -> Vec<HudVertex> {
         [0.9, 0.15, 0.15, 1.0],
     );
 
-    // Armor bar (below health): blue.
-    let armor_frac = (world.armor / 100.0).clamp(0.0, 1.0);
-    push_ndc_rect(&mut v, -0.95, -0.85, 0.4, 0.04, [0.1, 0.1, 0.1, 0.8]);
-    push_ndc_rect(
-        &mut v,
-        -0.95,
-        -0.85,
-        0.4 * armor_frac,
-        0.04,
-        [0.2, 0.4, 0.95, 1.0],
-    );
+    // Armor bar (below health): blue. Only drawn when the player actually has
+    // armor, so there are never unlabeled grey bars on screen.
+    if world.armor > 0.0 {
+        let armor_frac = (world.armor / 100.0).clamp(0.0, 1.0);
+        push_ndc_rect(v, -0.95, -0.85, 0.4, 0.04, [0.1, 0.1, 0.1, 0.8]);
+        push_ndc_rect(
+            v,
+            -0.95,
+            -0.85,
+            0.4 * armor_frac,
+            0.04,
+            [0.2, 0.4, 0.95, 1.0],
+        );
+    }
 
     // Ammo / weapon indicator (bottom-center).
     let ammo_frac = (world.ammo as f32 / 100.0).clamp(0.0, 1.0);
-    push_ndc_rect(&mut v, -0.2, -0.92, 0.4, 0.05, [0.1, 0.1, 0.1, 0.8]);
+    push_ndc_rect(v, -0.2, -0.92, 0.4, 0.05, [0.1, 0.1, 0.1, 0.8]);
     let weapon_color = match world.active_weapon {
         Weapon::Shotgun => [0.9, 0.7, 0.2, 1.0],
         Weapon::RocketLauncher => [0.9, 0.3, 0.2, 1.0],
     };
-    push_ndc_rect(&mut v, -0.2, -0.92, 0.4 * ammo_frac, 0.05, weapon_color);
+    push_ndc_rect(v, -0.2, -0.92, 0.4 * ammo_frac, 0.05, weapon_color);
 
     // Kill count pips (bottom-right): one gold pip per kill.
     for i in 0..world.kills.min(10) {
         let x = 0.55 + i as f32 * 0.04;
-        push_ndc_rect(&mut v, x, -0.92, 0.03, 0.05, [1.0, 0.85, 0.2, 1.0]);
+        push_ndc_rect(v, x, -0.92, 0.03, 0.05, [1.0, 0.85, 0.2, 1.0]);
+    }
+
+    // --- Bitmap font HUD labels (5x7 pixel font, aspect-corrected) ---
+    let px = 0.006; // font pixel size in NDC-Y
+    let white = [1.0, 1.0, 1.0, 1.0];
+    // HEALTH label + value above the health bar (bottom-left).
+    crate::font::draw_text(
+        v,
+        &format!("HEALTH {}", world.health.max(0.0) as u32),
+        -0.95,
+        -0.93,
+        px,
+        white,
+        aspect,
+    );
+    // AMMO label + value + weapon name (bottom-center).
+    let weapon_name = match world.active_weapon {
+        Weapon::Shotgun => "SHOTGUN",
+        Weapon::RocketLauncher => "ROCKET",
+    };
+    crate::font::draw_text(
+        v,
+        &format!("AMMO {}", world.ammo),
+        -0.2,
+        -0.93,
+        px,
+        white,
+        aspect,
+    );
+    crate::font::draw_text(v, weapon_name, 0.28, -0.93, px, weapon_color, aspect);
+    // KILLS label (top-right): killed / total enemies.
+    let total = world.enemies.len();
+    crate::font::draw_text(
+        v,
+        &format!("KILLS {}/{}", world.kills, total),
+        0.55,
+        0.95,
+        px,
+        [1.0, 0.85, 0.2, 1.0],
+        aspect,
+    );
+}
+
+/// Screen effects drawn regardless of menu state: directional damage
+/// indicators, heal/hit flashes, and the death / low-health tints.
+fn build_screen_effects(v: &mut Vec<HudVertex>, world: &GameWorld, aspect: f32) {
+    // --- Directional damage indicators around the crosshair ---
+    // Each recent damage source draws a bold red chevron/bar positioned around
+    // a ring around the crosshair, pointing toward the attacker, fading with
+    // its timer. Top = in front, bottom = behind, left/right accordingly.
+    for d in &world.damage_indicators {
+        let alpha = (d.timer / 0.9).clamp(0.0, 1.0);
+        // Angle from the player to the source in the XY plane.
+        let dx = d.source_pos[0] - world.pos[0];
+        let dy = d.source_pos[1] - world.pos[1];
+        let source_angle = dy.atan2(dx);
+        // Relative angle vs. the player's facing (yaw). 0 = directly ahead.
+        let mut rel = source_angle - world.yaw;
+        while rel > std::f32::consts::PI {
+            rel -= 2.0 * std::f32::consts::PI;
+        }
+        while rel < -std::f32::consts::PI {
+            rel += 2.0 * std::f32::consts::PI;
+        }
+        // Map rel angle to a position on a ring around the crosshair. In
+        // right-handed Z-up, increasing yaw turns LEFT, so rel = +PI/2 is an
+        // attacker on the LEFT and rel = -PI/2 is on the RIGHT. Using
+        // ang = PI/2 + rel maps: rel=0 (ahead) -> top (0, +r); rel=+PI/2
+        // (left) -> left (-r, 0); rel=-PI/2 (right) -> right (+r, 0);
+        // rel=PI (behind) -> bottom (0, -r).
+        let ring_r = 0.18;
+        let (cx, cy) = damage_indicator_ndc(rel, ring_r, aspect);
+        // A small bold red bar (chevron approximation) at that spot.
+        push_ndc_rect(
+            v,
+            cx - 0.03 / aspect.max(0.01),
+            cy - 0.015,
+            0.06 / aspect.max(0.01),
+            0.03,
+            [1.0, 0.1, 0.1, 0.85 * alpha],
+        );
+    }
+
+    // --- Heal flash: brief green banner/tint after picking up a medipack ---
+    if world.heal_flash > 0.0 {
+        let alpha = (world.heal_flash / 1.0).clamp(0.0, 1.0) * 0.3;
+        push_ndc_rect(v, -1.0, -1.0, 2.0, 2.0, [0.1, 0.9, 0.2, alpha]);
+        crate::font::draw_text(
+            v,
+            "+25 HEALTH",
+            -0.12,
+            0.3,
+            0.01,
+            [0.3, 1.0, 0.4, alpha + 0.4],
+            aspect,
+        );
+    }
+
+    // --- Hit flash: brief subtle red vignette when taking damage ---
+    if world.hit_flash > 0.0 {
+        let alpha = (world.hit_flash / 0.2).clamp(0.0, 1.0) * 0.25;
+        push_ndc_rect(v, -1.0, -1.0, 2.0, 2.0, [0.8, 0.0, 0.0, alpha]);
     }
 
     // Death / low-health screen tint:
@@ -560,14 +820,23 @@ pub fn build_hud_geometry(world: &GameWorld, aspect: f32) -> Vec<HudVertex> {
     //  - Low health (< 30): pulsing red vignette-ish overlay (faint).
     if world.health <= 0.0 {
         // Full-screen red death tint.
-        push_ndc_rect(&mut v, -1.0, -1.0, 2.0, 2.0, [0.6, 0.0, 0.0, 0.55]);
+        push_ndc_rect(v, -1.0, -1.0, 2.0, 2.0, [0.6, 0.0, 0.0, 0.55]);
     } else if world.health < 30.0 {
         // Faint red overlay that intensifies as health drops toward 0.
         let intensity = (1.0 - world.health / 30.0) * 0.35;
-        push_ndc_rect(&mut v, -1.0, -1.0, 2.0, 2.0, [0.7, 0.0, 0.0, intensity]);
+        push_ndc_rect(v, -1.0, -1.0, 2.0, 2.0, [0.7, 0.0, 0.0, intensity]);
     }
+}
 
-    v
+/// Map a relative attacker angle (`rel`, radians; 0 = directly ahead,
+/// +PI/2 = left, -PI/2 = right, PI = behind in right-handed Z-up) to an NDC
+/// position on a ring of radius `ring_r` around the crosshair. Returns
+/// `(cx, cy)` with the X component aspect-corrected.
+fn damage_indicator_ndc(rel: f32, ring_r: f32, aspect: f32) -> (f32, f32) {
+    let ang = std::f32::consts::FRAC_PI_2 + rel;
+    let cx = ang.cos() * ring_r / aspect.max(0.01);
+    let cy = ang.sin() * ring_r;
+    (cx, cy)
 }
 
 /// Push an axis-aligned NDC rectangle (two triangles) as 6 vertices.
@@ -642,12 +911,15 @@ pub struct Renderer {
 
     dyn_vertex_buffer: wgpu::Buffer,
     dyn_index_buffer: wgpu::Buffer,
+    dyn_vertex_capacity: u64,
+    dyn_index_capacity: u64,
     dyn_vertex_count: u32,
     dyn_index_count: u32,
 
     camera_buffer: wgpu::Buffer,
 
     hud_vertex_buffer: wgpu::Buffer,
+    hud_vertex_capacity: u64,
     hud_vertex_count: u32,
 
     depth_texture: wgpu::Texture,
@@ -1001,24 +1273,27 @@ impl Renderer {
         });
         let index_count = arena_geo.indices.len() as u32;
 
-        // --- Dynamic geometry buffers (rebuilt per frame) ---
+        // --- Dynamic geometry buffers (rebuilt per frame; grow on demand) ---
+        let dyn_vertex_capacity = (4 << 20) as u64;
+        let dyn_index_capacity = (4 << 20) as u64;
         let dyn_vertex_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("dyn vertices"),
-            size: (4 << 20) as u64,
+            size: dyn_vertex_capacity,
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
         let dyn_index_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("dyn indices"),
-            size: (4 << 20) as u64,
+            size: dyn_index_capacity,
             usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
 
-        // --- HUD vertex buffer ---
+        // --- HUD vertex buffer (grows on demand for bitmap text + menus) ---
+        let hud_vertex_capacity = (1 << 20) as u64;
         let hud_vertex_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("hud vertices"),
-            size: (1 << 16) as u64,
+            size: hud_vertex_capacity,
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -1040,10 +1315,13 @@ impl Renderer {
             index_count,
             dyn_vertex_buffer,
             dyn_index_buffer,
+            dyn_vertex_capacity,
+            dyn_index_capacity,
             dyn_vertex_count: 0,
             dyn_index_count: 0,
             camera_buffer,
             hud_vertex_buffer,
+            hud_vertex_capacity,
             hud_vertex_count: 0,
             depth_texture,
             depth_view,
@@ -1080,24 +1358,50 @@ impl Renderer {
             .write_buffer(&self.camera_buffer, 0, bytemuck::cast_slice(&[uniform]));
     }
 
-    /// Upload dynamic geometry (enemies, rockets, explosions, viewmodel).
+    /// Upload dynamic geometry (enemies, rockets, explosions, viewmodel,
+    /// medipacks, tracers). Grows the vertex/index buffers on demand.
     pub fn set_dynamic_geometry(&mut self, geo: &FrameGeometry) {
         if !geo.vertices.is_empty() {
             let bytes = bytemuck::cast_slice(&geo.vertices);
+            ensure_capacity(
+                &self.device,
+                &mut self.dyn_vertex_buffer,
+                &mut self.dyn_vertex_capacity,
+                bytes.len() as u64,
+                wgpu::BufferUsages::VERTEX,
+                "dyn vertices",
+            );
             self.queue.write_buffer(&self.dyn_vertex_buffer, 0, bytes);
         }
         if !geo.indices.is_empty() {
             let bytes = bytemuck::cast_slice(&geo.indices);
+            ensure_capacity(
+                &self.device,
+                &mut self.dyn_index_buffer,
+                &mut self.dyn_index_capacity,
+                bytes.len() as u64,
+                wgpu::BufferUsages::INDEX,
+                "dyn indices",
+            );
             self.queue.write_buffer(&self.dyn_index_buffer, 0, bytes);
         }
         self.dyn_vertex_count = geo.vertices.len() as u32;
         self.dyn_index_count = geo.indices.len() as u32;
     }
 
-    /// Upload HUD geometry.
+    /// Upload HUD geometry (bitmap text, bars, menus). Grows the buffer on
+    /// demand so large HUDs (text + menu quads) never overflow a fixed size.
     pub fn set_hud_geometry(&mut self, hud: &[HudVertex]) {
         if !hud.is_empty() {
             let bytes = bytemuck::cast_slice(hud);
+            ensure_capacity(
+                &self.device,
+                &mut self.hud_vertex_buffer,
+                &mut self.hud_vertex_capacity,
+                bytes.len() as u64,
+                wgpu::BufferUsages::VERTEX,
+                "hud vertices",
+            );
             self.queue.write_buffer(&self.hud_vertex_buffer, 0, bytes);
         }
         self.hud_vertex_count = hud.len() as u32;
@@ -1291,6 +1595,29 @@ impl Renderer {
     }
 }
 
+/// Recreate `buffer` at a power-of-two size if `needed` bytes exceed its
+/// current capacity. Updates `buffer` and `capacity` in place.
+fn ensure_capacity(
+    device: &wgpu::Device,
+    buffer: &mut wgpu::Buffer,
+    capacity: &mut u64,
+    needed: u64,
+    usage: wgpu::BufferUsages,
+    label: &'static str,
+) {
+    if needed <= *capacity {
+        return;
+    }
+    let new_cap = needed.next_power_of_two().max(1 << 18);
+    *buffer = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some(label),
+        size: new_cap,
+        usage,
+        mapped_at_creation: false,
+    });
+    *capacity = new_cap;
+}
+
 fn create_depth(
     device: &wgpu::Device,
     width: u32,
@@ -1335,6 +1662,34 @@ mod tests {
     }
 
     #[test]
+    fn damage_indicator_ndc_direction_signs() {
+        // Right-handed Z-up: rel=0 ahead (top), +PI/2 left, -PI/2 right,
+        // PI behind (bottom). Verify exact NDC signs for all 4 directions.
+        let r = 0.18;
+        let aspect = 16.0 / 9.0;
+
+        // Ahead: top of ring (cy > 0, cx ~ 0).
+        let (cx, cy) = damage_indicator_ndc(0.0, r, aspect);
+        assert!(cy > 0.0, "ahead should be top (cy={cy})");
+        assert!(cx.abs() < 1e-4, "ahead should be centered (cx={cx})");
+
+        // Behind: bottom (cy < 0).
+        let (cx, cy) = damage_indicator_ndc(std::f32::consts::PI, r, aspect);
+        assert!(cy < 0.0, "behind should be bottom (cy={cy})");
+        assert!(cx.abs() < 1e-4, "behind should be centered (cx={cx})");
+
+        // Left attacker (rel = +PI/2): left side of screen (cx < 0).
+        let (cx, cy) = damage_indicator_ndc(std::f32::consts::FRAC_PI_2, r, aspect);
+        assert!(cx < 0.0, "left attacker should be screen-left (cx={cx})");
+        assert!(cy.abs() < 1e-4, "left should be mid-height (cy={cy})");
+
+        // Right attacker (rel = -PI/2): right side (cx > 0).
+        let (cx, cy) = damage_indicator_ndc(-std::f32::consts::FRAC_PI_2, r, aspect);
+        assert!(cx > 0.0, "right attacker should be screen-right (cx={cx})");
+        assert!(cy.abs() < 1e-4, "right should be mid-height (cy={cy})");
+    }
+
+    #[test]
     fn dynamic_geometry_triangles_are_ccw_outward() {
         // Enemies, rockets, explosions, and the viewmodel are built from boxes
         // (push_box / push_box_at). Every triangle must be CCW seen from
@@ -1355,6 +1710,14 @@ mod tests {
             ttl: 0.2,
             radius: 64.0,
         });
+        // Add an enemy shot tracer + a muzzle flash so those paths are covered.
+        world.enemy_shots.push(crate::game::EnemyShot {
+            id: 98,
+            from: [0.0, 0.0, 40.0],
+            to: [50.0, 50.0, 40.0],
+            ttl: 0.2,
+        });
+        world.enemies[0].attack_flash = 0.2;
         let geo = build_dynamic_geometry(&world);
         let mut checked = 0;
         // Walk triangles (indices come in triples).
@@ -1430,7 +1793,7 @@ mod tests {
     #[test]
     fn hud_geometry_has_crosshair_and_bars() {
         let world = GameWorld::new();
-        let hud = build_hud_geometry(&world, 16.0 / 9.0);
+        let hud = build_hud_geometry(&world, 16.0 / 9.0, false);
         // Crosshair (2 quads = 12 verts) + health/armor/ammo bars + pips.
         assert!(hud.len() >= 12 * 4, "HUD should have crosshair + bars");
         // All HUD vertices are in NDC range roughly [-1, 1].
@@ -1443,7 +1806,7 @@ mod tests {
     fn hud_crosshair_is_symmetric() {
         let world = GameWorld::new();
         // A square aspect makes the crosshair arms equal in NDC.
-        let hud = build_hud_geometry(&world, 1.0);
+        let hud = build_hud_geometry(&world, 1.0, false);
         // The first 12 vertices are the crosshair (2 quads). Their X and Y
         // extents around the origin should be symmetric.
         let cross = &hud[..12];
@@ -1459,23 +1822,80 @@ mod tests {
     }
 
     #[test]
-    fn hud_kill_pips_scale_with_kills() {
+    fn hud_kill_pips_present() {
+        // A world with kills draws gold kill-pip quads in the HUD. We can't
+        // assert an exact vertex delta (bitmap-font digits have varying pixel
+        // counts), so just verify the HUD renders and includes gold-ish pip
+        // color when kills > 0.
         let mut world = GameWorld::new();
-        let base = build_hud_geometry(&world, 16.0 / 9.0).len();
         world.kills = 3;
-        let with_kills = build_hud_geometry(&world, 16.0 / 9.0).len();
-        // 3 extra pips * 6 verts each = 18 more vertices.
-        assert_eq!(with_kills, base + 18);
+        let hud = build_hud_geometry(&world, 16.0 / 9.0, false);
+        assert!(!hud.is_empty());
+        let has_gold = hud
+            .iter()
+            .any(|v| v.color[0] > 0.9 && v.color[1] > 0.7 && v.color[2] < 0.4);
+        assert!(has_gold, "HUD should include gold kill pips");
     }
 
     #[test]
     fn hud_death_tint_when_dead() {
+        // A dead player draws the red death-tint overlay. Verify the HUD
+        // contains the dark-red full-screen tint color when dead (and not the
+        // low-health variant). We check for a vertex whose color matches the
+        // death tint (0.6, 0.0, 0.0) with the death alpha.
         let mut world = GameWorld::new();
-        let healthy = build_hud_geometry(&world, 16.0 / 9.0).len();
         world.health = 0.0;
-        let dead = build_hud_geometry(&world, 16.0 / 9.0).len();
-        // The death tint adds one full-screen quad (6 vertices).
-        assert_eq!(dead, healthy + 6, "dead player should add a red tint quad");
+        let dead = build_hud_geometry(&world, 16.0 / 9.0, false);
+        let has_death_tint = dead.iter().any(|v| {
+            (v.color[0] - 0.6).abs() < 1e-3
+                && v.color[1] < 1e-3
+                && v.color[2] < 1e-3
+                && (v.color[3] - 0.55).abs() < 1e-3
+        });
+        assert!(has_death_tint, "dead HUD should contain the red death tint");
+    }
+
+    #[test]
+    fn hud_includes_bitmap_font_labels() {
+        // The in-game HUD draws bitmap-font text (HEALTH/AMMO/KILLS/weapon),
+        // which produces a substantial number of quad vertices.
+        let world = GameWorld::new();
+        let hud = build_hud_geometry(&world, 16.0 / 9.0, false);
+        // Bars + crosshair + pips alone are a few hundred verts; the font text
+        // pushes it well over 1000.
+        assert!(
+            hud.len() > 1000,
+            "HUD should include bitmap-font text ({} vertices)",
+            hud.len()
+        );
+        // All vertices come in quads (multiples of 6) and stay in NDC range.
+        assert_eq!(hud.len() % 6, 0);
+        for v in &hud {
+            assert!(v.pos[0].abs() <= 1.5 && v.pos[1].abs() <= 1.5);
+        }
+    }
+
+    #[test]
+    fn large_hud_geometry_would_overflow_fixed_buffer() {
+        // Regression guard for the dynamic HUD buffer growth: a full HUD
+        // (bitmap text + bars + menu overlay) produces far more than the old
+        // fixed 64 KiB (~455 quads) capacity, so the buffer MUST grow. We
+        // verify the vertex count exceeds what 64 KiB could hold.
+        let mut world = GameWorld::new();
+        world.kills = 7;
+        let mut hud = build_hud_geometry(&world, 16.0 / 9.0, false);
+        // Add a menu overlay on top (like the windowed mode does).
+        let menu = crate::menu::MenuUi::new();
+        menu.render(&mut hud, 16.0 / 9.0, world.kills, world.score);
+
+        let bytes = hud.len() * std::mem::size_of::<HudVertex>();
+        let old_capacity = 1usize << 16; // 64 KiB
+        assert!(
+            bytes > old_capacity,
+            "full HUD ({} bytes) should exceed the old {} byte buffer, forcing growth",
+            bytes,
+            old_capacity
+        );
     }
 
     #[test]

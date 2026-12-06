@@ -28,6 +28,8 @@ pub enum Scenario {
     Combat,
     /// Multi-angle panoramic inspection: 4 fixed key viewpoints around the arena.
     Panorama,
+    /// UI showcase: main menu, in-game HUD, enemy attack cues, death menu.
+    Ui,
 }
 
 /// Machine-readable summary emitted after a headless render run.
@@ -68,13 +70,23 @@ pub async fn render_headless(
     let ticks_per_frame = ticks_per_frame.max(1);
 
     for frame in 0..frames {
+        // The UI showcase sets up a specific world + menu state per frame
+        // instead of running the normal scripted simulation.
+        let menu_overlay = if scenario == Scenario::Ui {
+            ui_setup_frame(&mut world, frame)
+        } else {
+            None
+        };
+
         // Drive the simulation with the scripted scenario input. Advance
         // `ticks_per_frame` ticks per rendered frame so showcase captures show
         // distinct stages (the scenario input is keyed off the frame index, so
         // each sub-tick within a frame uses that frame's scripted input).
-        for _ in 0..ticks_per_frame {
-            let input = scenario_input(scenario, frame, &world);
-            world.tick(crate::game::TICK_DT, &input);
+        if scenario != Scenario::Ui {
+            for _ in 0..ticks_per_frame {
+                let input = scenario_input(scenario, frame, &world);
+                world.tick(crate::game::TICK_DT, &input);
+            }
         }
 
         // Build the frame's camera + geometry.
@@ -84,7 +96,13 @@ pub async fn render_headless(
 
         let dyn_geo = build_dynamic_geometry(&world);
         renderer.set_dynamic_geometry(&dyn_geo);
-        let hud = build_hud_geometry(&world, aspect);
+        // Suppress the gameplay HUD while a menu overlay is drawn.
+        let menu_open = menu_overlay.is_some();
+        let mut hud = build_hud_geometry(&world, aspect, menu_open);
+        // Draw a menu overlay for the UI showcase frames that need one.
+        if let Some(menu) = menu_overlay {
+            menu.render(&mut hud, aspect, world.kills, world.score);
+        }
         renderer.set_hud_geometry(&hud);
 
         // Render to offscreen texture, read back, write PNG.
@@ -131,10 +149,54 @@ struct Camera {
 /// Scripted input for the given scenario and frame.
 fn scenario_input(scenario: Scenario, frame: u32, world: &GameWorld) -> InputState {
     match scenario {
-        // Idle and panorama use fixed/neutral state (no scripted movement).
-        Scenario::Idle | Scenario::Panorama => InputState::default(),
+        // Idle, panorama, and ui use fixed/neutral state (no scripted movement).
+        Scenario::Idle | Scenario::Panorama | Scenario::Ui => InputState::default(),
         Scenario::Flythrough => flythrough_input(frame, world),
         Scenario::Combat => combat_input(frame, world),
+    }
+}
+
+/// Set up the world + menu state for one UI showcase frame. Returns the menu
+/// overlay to draw (if any):
+///   0. Main menu (QUAKE METAL / NEW GAME / EXIT) over the spawn view
+///   1. In-game HUD with a medipack + the single starting enemy in view
+///   2. Active enemy attack (muzzle flash + tracer + directional indicator)
+///   3. Dead menu (YOU DIED / NEW GAME / EXIT)
+fn ui_setup_frame(world: &mut GameWorld, frame: u32) -> Option<crate::menu::MenuUi> {
+    use crate::menu::{MenuState, MenuUi};
+    match frame {
+        // Frame 0: main menu over the spawn view.
+        0 => {
+            let mut menu = MenuUi::new();
+            menu.state = MenuState::Main;
+            Some(menu)
+        }
+        // Frame 1: in-game, no menu. Position the camera to see the medipack
+        // and the starting enemy.
+        1 => {
+            // Make sure a medipack is in view (courtyard near stairs).
+            world.medipacks[0].collected = false;
+            None
+        }
+        // Frame 2: force an enemy attack so tracers/flash/indicator are visible.
+        2 => {
+            // Put the starting enemy in front and make it attack now.
+            let e = &mut world.enemies[0];
+            e.pos = [world.pos[0], world.pos[1] + 120.0, world.pos[2]];
+            e.state = crate::game::EnemyState::Attack;
+            e.sees_player = true;
+            e.attack_cooldown = 0.0;
+            // Tick once so the enemy fires (spawns tracer + flash + indicator).
+            world.tick(crate::game::TICK_DT, &InputState::default());
+            None
+        }
+        // Frame 3: dead menu.
+        _ => {
+            world.health = 0.0;
+            let mut menu = MenuUi::new();
+            menu.state = MenuState::Dead;
+            Some(menu)
+        }
     }
 }
 
@@ -246,6 +308,27 @@ fn camera_for(scenario: Scenario, frame: u32, world: &GameWorld) -> Camera {
             pitch: world.pitch,
         },
         Scenario::Panorama => panorama_camera(frame),
+        Scenario::Ui => ui_camera(frame, world),
+    }
+}
+
+/// Camera for the UI showcase frames: mostly the spawn view looking north,
+/// with frame 2 aimed at the attacking enemy.
+fn ui_camera(frame: u32, world: &GameWorld) -> Camera {
+    let eye_z = world.pos[2] + world.consts.eye_height;
+    match frame {
+        // Frame 2: look at the enemy (north, slightly up).
+        2 => Camera {
+            pos: [world.pos[0], world.pos[1], eye_z],
+            yaw: std::f32::consts::FRAC_PI_2,
+            pitch: 0.0,
+        },
+        // Frames 0, 1, 3: spawn view looking north down the hall.
+        _ => Camera {
+            pos: [world.pos[0], world.pos[1], eye_z],
+            yaw: std::f32::consts::FRAC_PI_2,
+            pitch: 0.0,
+        },
     }
 }
 

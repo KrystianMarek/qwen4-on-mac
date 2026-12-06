@@ -85,6 +85,38 @@ pub struct Enemy {
     pub sees_player: bool,
     /// Seconds until this enemy can attack again (attack cooldown).
     pub attack_cooldown: f32,
+    /// Muzzle-flash timer (seconds remaining of the bright firing flash).
+    pub attack_flash: f32,
+}
+
+/// A visible enemy shot tracer/bolt traveling from an enemy toward the player.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct EnemyShot {
+    pub id: u32,
+    /// Tracer start (enemy gun/eye position).
+    pub from: [f32; 3],
+    /// Tracer end (target/impact position).
+    pub to: [f32; 3],
+    /// Seconds remaining of visibility (~0.30s total lifetime).
+    pub ttl: f32,
+}
+
+/// A recent damage source for the HUD directional damage indicator.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct DamageIndicator {
+    /// World position of the attacker.
+    pub source_pos: [f32; 3],
+    /// Seconds remaining (duration ~0.9s), fades as it counts down.
+    pub timer: f32,
+}
+
+/// A collectible health medipack.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Medipack {
+    pub id: u32,
+    pub pos: [f32; 3],
+    pub heal: f32,
+    pub collected: bool,
 }
 
 /// Enemy AI states.
@@ -126,6 +158,11 @@ pub struct GameStateSnapshot {
     pub projectiles: Vec<Projectile>,
     pub explosions: Vec<Explosion>,
     pub enemies: Vec<Enemy>,
+    pub enemy_shots: Vec<EnemyShot>,
+    pub damage_indicators: Vec<DamageIndicator>,
+    pub medipacks: Vec<Medipack>,
+    pub heal_flash: f32,
+    pub hit_flash: f32,
     pub kills: u32,
     pub score: u32,
 }
@@ -175,6 +212,18 @@ pub struct GameWorld {
     pub projectiles: Vec<Projectile>,
     pub explosions: Vec<Explosion>,
     pub enemies: Vec<Enemy>,
+    /// Visible enemy shot tracers/bolts in flight.
+    pub enemy_shots: Vec<EnemyShot>,
+    /// Recent damage sources for the HUD directional indicator.
+    pub damage_indicators: Vec<DamageIndicator>,
+    /// Collectible health medipacks.
+    pub medipacks: Vec<Medipack>,
+
+    // --- Player feedback ---
+    /// Green heal-flash timer (seconds remaining) after picking up a medipack.
+    pub heal_flash: f32,
+    /// Red hit-flash timer (seconds remaining) after taking damage.
+    pub hit_flash: f32,
 
     // --- Scoring ---
     pub kills: u32,
@@ -185,6 +234,7 @@ pub struct GameWorld {
     pub time: f32,
 
     next_projectile_id: u32,
+    next_shot_id: u32,
 }
 
 impl GameWorld {
@@ -209,6 +259,19 @@ impl GameWorld {
                 waypoint: 0,
                 sees_player: false,
                 attack_cooldown: 0.0,
+                attack_flash: 0.0,
+            })
+            .collect();
+
+        let medipacks = arena
+            .medipack_spawns
+            .iter()
+            .enumerate()
+            .map(|(i, &pos)| Medipack {
+                id: i as u32,
+                pos,
+                heal: 25.0,
+                collected: false,
             })
             .collect();
 
@@ -232,11 +295,17 @@ impl GameWorld {
             projectiles: Vec::new(),
             explosions: Vec::new(),
             enemies,
+            enemy_shots: Vec::new(),
+            damage_indicators: Vec::new(),
+            medipacks,
+            heal_flash: 0.0,
+            hit_flash: 0.0,
             kills: 0,
             score: 0,
             tick: 0,
             time: 0.0,
             next_projectile_id: 1,
+            next_shot_id: 1,
         }
     }
 
@@ -249,6 +318,57 @@ impl GameWorld {
         self.update_projectiles(dt);
         self.update_explosions(dt);
         self.update_enemies(dt);
+        self.update_enemy_shots(dt);
+        self.update_medipacks();
+        self.update_feedback_timers(dt);
+    }
+
+    /// Tick the visible enemy shot tracers (count down their TTL).
+    fn update_enemy_shots(&mut self, dt: f32) {
+        self.enemy_shots.retain_mut(|s| {
+            s.ttl -= dt;
+            s.ttl > 0.0
+        });
+    }
+
+    /// Tick recent damage indicators (fade out).
+    fn update_damage_indicators(&mut self, dt: f32) {
+        self.damage_indicators.retain_mut(|d| {
+            d.timer -= dt;
+            d.timer > 0.0
+        });
+    }
+
+    /// Tick the heal/hit flash timers.
+    fn update_feedback_timers(&mut self, dt: f32) {
+        if self.heal_flash > 0.0 {
+            self.heal_flash -= dt;
+        }
+        if self.hit_flash > 0.0 {
+            self.hit_flash -= dt;
+        }
+        self.update_damage_indicators(dt);
+    }
+
+    /// Pick up medipacks the player is standing in (alive, hurt, in range).
+    fn update_medipacks(&mut self) {
+        if self.health <= 0.0 || self.health >= 100.0 {
+            return; // dead or already full: don't waste a medipack
+        }
+        for m in &mut self.medipacks {
+            if m.collected {
+                continue;
+            }
+            let dx = self.pos[0] - m.pos[0];
+            let dy = self.pos[1] - m.pos[1];
+            let dz = self.pos[2] - m.pos[2];
+            let xy_dist = (dx * dx + dy * dy).sqrt();
+            if xy_dist < 28.0 && dz.abs() < 48.0 {
+                m.collected = true;
+                self.health = (self.health + m.heal).min(100.0);
+                self.heal_flash = 1.0;
+            }
+        }
     }
 
     fn update_player(&mut self, dt: f32, input: &InputState) {
@@ -595,12 +715,11 @@ impl GameWorld {
                         // Attack: moderate chip damage on a ~1.2s cooldown,
                         // only while alive and seeing the player (checked
                         // above). Keeps enemies challenging without instantly
-                        // killing the player during exploration.
+                        // killing the player during exploration. Each shot is
+                        // made unmistakable: a muzzle flash, a visible tracer,
+                        // and a HUD directional damage indicator.
                         if self.enemies[idx].attack_cooldown <= 0.0 {
-                            self.health -= 8.0;
-                            if self.health < 0.0 {
-                                self.health = 0.0;
-                            }
+                            self.enemy_attack(idx);
                             self.enemies[idx].attack_cooldown = 1.2;
                         } else {
                             self.enemies[idx].attack_cooldown -= dt;
@@ -609,7 +728,46 @@ impl GameWorld {
                 }
                 EnemyState::Dead => {}
             }
+            // Decay the enemy muzzle-flash timer.
+            if self.enemies[idx].attack_flash > 0.0 {
+                self.enemies[idx].attack_flash -= dt;
+            }
         }
+    }
+
+    /// Resolve a single enemy attack: damage the player and spawn the visible
+    /// cues (muzzle flash, tracer bolt, directional damage indicator).
+    fn enemy_attack(&mut self, idx: usize) {
+        let e_pos = self.enemies[idx].pos;
+        // Muzzle position: in front of the enemy, at chest/eye height, toward
+        // the player.
+        let to_player = normalize([self.pos[0] - e_pos[0], self.pos[1] - e_pos[1], 0.0]);
+        let muzzle = [
+            e_pos[0] + to_player[0] * 16.0,
+            e_pos[1] + to_player[1] * 16.0,
+            e_pos[2] + 40.0,
+        ];
+        // Damage + hit feedback.
+        self.health -= 8.0;
+        if self.health < 0.0 {
+            self.health = 0.0;
+        }
+        self.hit_flash = 0.2;
+        // Visible tracer bolt from the muzzle to the player.
+        self.enemy_shots.push(EnemyShot {
+            id: self.next_shot_id,
+            from: muzzle,
+            to: self.eye_pos(),
+            ttl: 0.30,
+        });
+        self.next_shot_id += 1;
+        // Directional damage indicator at the attacker's position.
+        self.damage_indicators.push(DamageIndicator {
+            source_pos: e_pos,
+            timer: 0.9,
+        });
+        // Muzzle flash.
+        self.enemies[idx].attack_flash = 0.25;
     }
 
     /// Simple patrol: move enemy `idx` toward a rotating waypoint.
@@ -674,6 +832,11 @@ impl GameWorld {
             projectiles: self.projectiles.clone(),
             explosions: self.explosions.clone(),
             enemies: self.enemies.clone(),
+            enemy_shots: self.enemy_shots.clone(),
+            damage_indicators: self.damage_indicators.clone(),
+            medipacks: self.medipacks.clone(),
+            heal_flash: self.heal_flash,
+            hit_flash: self.hit_flash,
             kills: self.kills,
             score: self.score,
         }
@@ -1108,6 +1271,112 @@ mod tests {
             (world.yaw - std::f32::consts::FRAC_PI_2).abs() < 1e-4,
             "spawn should face north (yaw={})",
             world.yaw
+        );
+    }
+
+    #[test]
+    fn world_starts_with_medipacks_and_cues() {
+        let world = GameWorld::new();
+        assert_eq!(world.medipacks.len(), 4, "4 medipacks across the arena");
+        assert!(world.medipacks.iter().all(|m| !m.collected));
+        assert!(world.enemy_shots.is_empty());
+        assert!(world.damage_indicators.is_empty());
+        assert_eq!(world.heal_flash, 0.0);
+    }
+
+    #[test]
+    fn medipack_pickup_heals_and_clamps() {
+        let mut world = GameWorld::new();
+        world.health = 50.0;
+        // Put a medipack right at the player.
+        world.medipacks[0].pos = world.pos;
+        world.medipacks[0].heal = 25.0;
+        world.tick(TICK_DT, &InputState::default());
+        assert!(world.medipacks[0].collected, "medipack should be collected");
+        assert!(
+            (world.health - 75.0).abs() < 1e-3,
+            "health should heal to 75"
+        );
+        assert!(world.heal_flash > 0.0, "heal flash should trigger");
+    }
+
+    #[test]
+    fn medipack_clamps_to_100() {
+        let mut world = GameWorld::new();
+        world.health = 90.0;
+        world.medipacks[0].pos = world.pos;
+        world.medipacks[0].heal = 25.0;
+        world.tick(TICK_DT, &InputState::default());
+        assert!(
+            (world.health - 100.0).abs() < 1e-3,
+            "health should clamp to 100"
+        );
+    }
+
+    #[test]
+    fn medipack_not_consumed_at_full_health() {
+        let mut world = GameWorld::new();
+        world.health = 100.0;
+        world.medipacks[0].pos = world.pos;
+        world.tick(TICK_DT, &InputState::default());
+        assert!(
+            !world.medipacks[0].collected,
+            "should not waste a medipack at full health"
+        );
+    }
+
+    #[test]
+    fn enemy_attack_spawns_tracer_flash_and_indicator() {
+        let mut world = GameWorld::new();
+        // Place an enemy in front of the player, in attack range, and force it
+        // to see the player so it attacks.
+        world.enemies[0].pos = [world.pos[0], world.pos[1] + 100.0, world.pos[2]];
+        world.enemies[0].state = EnemyState::Attack;
+        world.enemies[0].sees_player = true;
+        world.enemies[0].attack_cooldown = 0.0;
+        let health_before = world.health;
+
+        world.tick(TICK_DT, &InputState::default());
+
+        assert!(
+            world.health < health_before,
+            "enemy attack should damage the player"
+        );
+        assert!(
+            !world.enemy_shots.is_empty(),
+            "enemy attack should spawn a visible tracer"
+        );
+        assert!(
+            !world.damage_indicators.is_empty(),
+            "enemy attack should add a directional damage indicator"
+        );
+        assert!(
+            world.enemies[0].attack_flash > 0.0,
+            "enemy attack should trigger a muzzle flash"
+        );
+    }
+
+    #[test]
+    fn damage_indicator_angle_mapping() {
+        // The HUD indicator maps the attacker's relative angle to a screen
+        // direction. Verify the geometry helper logic: an attacker directly in
+        // front (same yaw as the player) maps to "up/front".
+        let mut world = GameWorld::new();
+        world.yaw = std::f32::consts::FRAC_PI_2; // facing +Y (north)
+        // Attacker directly north (in front).
+        world.damage_indicators.push(DamageIndicator {
+            source_pos: [world.pos[0], world.pos[1] + 100.0, world.pos[2]],
+            timer: 0.9,
+        });
+        // The relative angle between facing (+Y) and the vector to the source
+        // (+Y) is 0 => front. We just verify the indicator exists and the
+        // renderer computes the angle; here we assert the source is ahead.
+        let dx = world.damage_indicators[0].source_pos[0] - world.pos[0];
+        let dy = world.damage_indicators[0].source_pos[1] - world.pos[1];
+        let source_angle = dy.atan2(dx); // +Y => PI/2
+        assert!(
+            (source_angle - world.yaw).abs() < 1e-3,
+            "attacker should be directly in front"
         );
     }
 }

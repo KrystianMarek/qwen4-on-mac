@@ -13,6 +13,11 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-07] progress | Phase 7 menus, HUD labels, enemy cues & medipacks on Droid BYOK Quake-in-Metal spike (973 reqs, 67% ctx)
+
+- Addressed human playtest Round 2 feedback in [`spikes/quake-metal/`](../spikes/quake-metal/) via `t6` (`Qwen4-35B-A3B (Splash)`, `q4m-byok-spike-quake-phase7`): added zero-dependency 5×7 bitmap pixel font (`src/font.rs`), interactive `Main`/`Paused`/`Dead` menus (`src/menu.rs`, keyboard + mouse click, auto-open on death, auto mouse release), dynamic GPU HUD/dynamic vertex buffer growth, labeled HUD (`HEALTH`, `AMMO`, `SHOTGUN`/`ROCKET`, `KILLS`), enemy muzzle flash + visible 3D shot tracers + HUD directional damage indicator (4-dir NDC tested), 1-enemy initial spawn LOS limit, 4 bobbing red-cross medipacks (+25 HP), and `--scenario ui` showcase renders (**9,132 LOC**, **141/141** tests pass: `119` Rust unit + `22` `pytest`, `0` clippy/fmt/ruff warnings).
+- Updated [doc/benchmarks/2026-12-06-droid-byok-spike-quake-metal.md](benchmarks/2026-12-06-droid-byok-spike-quake-metal.md) with Phase 7 and 7-phase cumulative Splash telemetry: **973** requests (**0** failures, **0** tool rejections), **99.93%** prefix reuse across **332.32M** prompt tokens (**99.97%** in Phase 7), **249.0 tok/s** decode (**248.1 tok/s** & **49.5%** DFlash2 acceptance at **67%** context), **114.4 ms** p50 TTFT, **83.16 GB** peak / **70.17 GB** end RAM (`0 B` spill), and **489,056** additional KV tokens restored from SSD on the third `--idle-release 10m` wake (**917,792** total disk hit tokens, `0` checksum errors).
+
 ## [2026-12-06] progress | Phase 6 playability & geometry overhaul on Droid BYOK Quake-in-Metal spike (747 reqs, 54% ctx)
 
 - Addressed human playtest feedback in [`spikes/quake-metal/`](../spikes/quake-metal/) via `t6` (`Qwen4-35B-A3B (Splash)`, `q4m-byok-spike-quake-playability`): fixed inverted mouse look and strafe basis, wired macOS `CursorGrabMode::Locked` + `DeviceEvent::MouseMotion`, fixed 4/6 inside-out box faces in `FACE_AXES` and dynamic `push_box` winding (with strict every-triangle winding tests), switched projection to wgpu `[0, 1]` depth, rebuilt a watertight enclosed E1M1 courtyard with lava hazard and combat tuning, and added `--scenario panorama` (**7,410 LOC**, **114/114** tests pass: `95` Rust unit + `19` `pytest`, `0` clippy/fmt/ruff warnings).

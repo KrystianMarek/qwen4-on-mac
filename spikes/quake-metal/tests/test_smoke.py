@@ -121,7 +121,7 @@ def test_version_flag() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("scenario", ["idle", "flythrough", "combat", "panorama"])
+@pytest.mark.parametrize("scenario", ["idle", "flythrough", "combat", "panorama", "ui"])
 def test_headless_renders_metal_frames_all_scenarios(
     scenario: str, tmp_path: Path
 ) -> None:
@@ -159,7 +159,7 @@ def test_headless_renders_metal_frames_all_scenarios(
             assert img.size == (640, 360)
 
 
-@pytest.mark.parametrize("scenario", ["idle", "flythrough", "combat", "panorama"])
+@pytest.mark.parametrize("scenario", ["idle", "flythrough", "combat", "panorama", "ui"])
 def test_frames_have_rich_color_content(scenario: str, tmp_path: Path) -> None:
     """Rendered frames contain real 3D content (many distinct colors)."""
     run_cli(
@@ -325,6 +325,53 @@ def test_panorama_viewpoints_are_distinct(tmp_path: Path) -> None:
         hashes.add(frame.read_bytes())
     # All 4 viewpoints must be visually distinct.
     assert len(hashes) == 4, "panorama viewpoints should all be distinct"
+
+
+def test_ui_showcase_renders_menus_and_hud(tmp_path: Path) -> None:
+    """The ui scenario renders 4 distinct frames: main menu, in-game HUD,
+    enemy attack cues, and the death menu."""
+    result = run_cli(
+        "--headless",
+        "--scenario",
+        "ui",
+        "--render-out",
+        str(tmp_path),
+        "--frames",
+        "4",
+        "--ticks-per-frame",
+        "1",
+        "--width",
+        "320",
+        "--height",
+        "180",
+    )
+    assert result.returncode == 0
+    summary = json_line(result.stdout)
+    assert summary["backend"] == "Metal"
+
+    frames = []
+    for i in range(4):
+        frame = tmp_path / f"frame-{i:03}.png"
+        assert frame.is_file()
+        with Image.open(frame) as img:
+            assert img.size == (320, 180)
+        frames.append(frame.read_bytes())
+
+    # All 4 UI frames must be visually distinct (menu vs gameplay vs attack vs
+    # death menu).
+    assert len(set(frames)) == 4, "ui showcase frames should all be distinct"
+
+    # Frame 3 (death menu) is dominated by the red death tint, so it has far
+    # fewer distinct colors than the in-game frame 1.
+    from io import BytesIO
+
+    def distinct_colors(data: bytes) -> int:
+        with Image.open(BytesIO(data)) as img:
+            return len(img.getcolors(maxcolors=1_000_000) or [])
+
+    assert distinct_colors(frames[3]) < distinct_colors(frames[1]), (
+        "death menu frame should be more uniform (red tint) than in-game frame"
+    )
 
 
 def test_frames_vary_across_index(tmp_path: Path) -> None:

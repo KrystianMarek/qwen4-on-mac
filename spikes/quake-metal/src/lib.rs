@@ -11,9 +11,11 @@
 
 pub mod bsp;
 pub mod cli;
+pub mod font;
 pub mod game;
 pub mod headless;
 pub mod map;
+pub mod menu;
 pub mod physics;
 pub mod render;
 pub mod renderer;

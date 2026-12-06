@@ -406,6 +406,8 @@ pub struct Arena {
     pub spawn: [f32; 3],
     /// Enemy spawn positions (feet).
     pub enemy_spawns: Vec<[f32; 3]>,
+    /// Medipack pickup positions (feet), spread across reachable areas.
+    pub medipack_spawns: Vec<[f32; 3]>,
 }
 
 use crate::textures::Tile;
@@ -688,11 +690,24 @@ pub fn build_e1m1_arena() -> Arena {
         brushes,
         lights,
         spawn: [0.0, -200.0, 8.0],
+        // Exactly ONE enemy is in the initial line of sight from the spawn
+        // (the courtyard enemy at [-80, -30]); the others are tucked into the
+        // crate alcove, up on the north bridge, and in the west lava area so
+        // they do NOT have initial LOS to the spawn.
         enemy_spawns: vec![
-            [0.0, 340.0, 136.0],  // on the bridge
-            [-96.0, -40.0, 8.0],  // spawn room north / courtyard edge
-            [250.0, -110.0, 8.0], // crate alcove (clear of the crates)
-            [160.0, 150.0, 8.0],  // open courtyard east of the staircase
+            [-80.0, -30.0, 8.0],   // courtyard: the single starting-location enemy
+            [250.0, -110.0, 8.0],  // east crate alcove (behind the doorway wall)
+            [0.0, 340.0, 136.0],   // north bridge (behind the parapet/staircase)
+            [-260.0, -180.0, 8.0], // west lava area (out of spawn LOS)
+        ],
+        // Four medipacks spread across distinct reachable areas, each resting
+        // on solid floor: courtyard by the stairs, crate alcove, west lava
+        // curb walkway, and up on the elevated north bridge.
+        medipack_spawns: vec![
+            [100.0, 40.0, 8.0],    // courtyard near the staircase
+            [150.0, -210.0, 8.0],  // east crate alcove (clear of the crates)
+            [-150.0, -130.0, 8.0], // west lava curb walkway
+            [0.0, 380.0, 136.0],   // elevated north bridge
         ],
     }
 }
@@ -994,6 +1009,64 @@ mod tests {
                 assert!(
                     arena.brushes.iter().any(|b| probe.intersects(b.aabb)),
                     "void fall at ({x}, {y}): no solid floor beneath"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn exactly_one_enemy_has_initial_los_from_spawn() {
+        // At game start, exactly ONE enemy must be visible from the player
+        // spawn (the starting-location enemy). The others are tucked away.
+        let arena = build_e1m1_arena();
+        let eye = [arena.spawn[0], arena.spawn[1], arena.spawn[2] + 48.0];
+        let visible: Vec<usize> = arena
+            .enemy_spawns
+            .iter()
+            .enumerate()
+            .filter(|&(_, &pos)| {
+                line_of_sight(eye, [pos[0], pos[1], pos[2] + 28.0], &arena.brushes)
+            })
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(
+            visible.len(),
+            1,
+            "expected exactly 1 enemy with initial LOS from spawn, got {visible:?}"
+        );
+    }
+
+    #[test]
+    fn medipacks_are_enclosed_and_on_solid_floor() {
+        // Every medipack must be inside the arena perimeter, resting on a solid
+        // floor, and not overlapping any solid brush.
+        let arena = build_e1m1_arena();
+        assert_eq!(arena.medipack_spawns.len(), 4, "expected 4 medipacks");
+        let half = 8.0;
+        for m in &arena.medipack_spawns {
+            assert!(
+                m[0] > -320.0 && m[0] < 320.0 && m[1] > -280.0 && m[1] < 440.0,
+                "medipack {m:?} outside arena perimeter"
+            );
+            // Resting on a solid floor: probe just below.
+            let probe = Aabb::new(
+                [m[0] - half, m[1] - half, m[2] - 2.0],
+                [m[0] + half, m[1] + half, m[2]],
+            );
+            assert!(
+                arena.brushes.iter().any(|b| probe.intersects(b.aabb)),
+                "medipack {m:?} not resting on solid floor"
+            );
+            // Not embedded in a solid brush (lifted slightly above the floor).
+            let body = Aabb::new(
+                [m[0] - half, m[1] - half, m[2] + 0.5],
+                [m[0] + half, m[1] + half, m[2] + 16.0],
+            );
+            for b in &arena.brushes {
+                assert!(
+                    !body.intersects(b.aabb),
+                    "medipack {m:?} overlaps a solid brush at {:?}",
+                    b.aabb
                 );
             }
         }

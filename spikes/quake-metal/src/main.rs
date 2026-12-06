@@ -96,6 +96,8 @@ fn run_windowed() -> Result<(), Box<dyn Error>> {
         mouse_dx: 0.0,
         mouse_dy: 0.0,
         mouse_captured: false,
+        menu: quake_metal::menu::MenuUi::new(),
+        last_cursor: None,
         width: WIDTH,
         height: HEIGHT,
     };
@@ -127,6 +129,8 @@ struct App {
     mouse_dx: f32,
     mouse_dy: f32,
     mouse_captured: bool,
+    menu: quake_metal::menu::MenuUi,
+    last_cursor: Option<(f64, f64)>,
     width: u32,
     height: u32,
 }
@@ -217,14 +221,25 @@ impl ApplicationHandler for App {
         state.last_instant = now;
         state.accumulator += elapsed.min(0.1); // clamp to avoid spiral of death
 
-        // Apply look BEFORE ticking so movement/firing use the current frame's
-        // aim with zero 1-frame lag.
-        self.apply_look();
+        // Auto-open the Dead menu when the player dies.
+        if self.world.health <= 0.0 && self.menu.state != quake_metal::menu::MenuState::Dead {
+            self.menu.state = quake_metal::menu::MenuState::Dead;
+            self.release_capture();
+        }
 
-        let input = self.build_input();
-        while state.accumulator >= TICK_DT {
-            self.world.tick(TICK_DT, &input);
-            state.accumulator -= TICK_DT;
+        // Only tick combat while actually playing (no menu open).
+        if self.menu.state == quake_metal::menu::MenuState::Playing {
+            // Apply look BEFORE ticking so movement/firing use the current
+            // frame's aim with zero 1-frame lag.
+            self.apply_look();
+            let input = self.build_input();
+            while state.accumulator >= TICK_DT {
+                self.world.tick(TICK_DT, &input);
+                state.accumulator -= TICK_DT;
+            }
+        } else {
+            // Menu open: don't advance the simulation; drain the accumulator.
+            state.accumulator = 0.0;
         }
 
         // Handle discrete key actions (weapon switch, reset).
@@ -253,7 +268,12 @@ impl ApplicationHandler for App {
         let dyn_geo = build_dynamic_geometry(&self.world);
         state.renderer.set_dynamic_geometry(&dyn_geo);
         let hud_aspect = state.renderer.width as f32 / state.renderer.height as f32;
-        let hud = build_hud_geometry(&self.world, hud_aspect);
+        // Suppress the gameplay HUD (crosshair + bars) while a menu is open.
+        let menu_open = self.menu.state.is_menu_open();
+        let mut hud = build_hud_geometry(&self.world, hud_aspect, menu_open);
+        // Draw the menu overlay on top of the HUD when a menu is open.
+        self.menu
+            .render(&mut hud, hud_aspect, self.world.kills, self.world.score);
         state.renderer.set_hud_geometry(&hud);
 
         match state.surface.get_current_texture() {
@@ -310,13 +330,28 @@ impl ApplicationHandler for App {
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 if button == winit::event::MouseButton::Left {
-                    if state == ElementState::Pressed && !self.mouse_captured {
-                        // Click while uncaptured: capture the mouse (consume
-                        // the click so it doesn't also fire).
+                    use quake_metal::menu::MenuState;
+                    let pressed = state == ElementState::Pressed;
+                    if self.menu.state != MenuState::Playing {
+                        // Menu open: a left-click activates the hovered button.
+                        if pressed {
+                            self.menu_left_click(event_loop);
+                        }
+                    } else if pressed && !self.mouse_captured {
+                        // Click while uncaptured (playing): capture the mouse.
                         self.capture_mouse();
                     } else {
-                        self.keys.fire = state == ElementState::Pressed;
+                        self.keys.fire = pressed;
                     }
+                }
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                // Track the cursor for menu hover hit-testing.
+                self.last_cursor = Some((position.x, position.y));
+                if let Some(idx) = self.hit_test_menu_button_at(position.x, position.y) {
+                    self.menu.hovered = Some(idx);
+                } else {
+                    self.menu.hovered = None;
                 }
             }
             WindowEvent::Focused(focused) => {
@@ -435,19 +470,52 @@ impl App {
         }
     }
 
-    /// Handle continuous key down/up for movement and discrete actions.
-    ///
-    /// WASD = move/strafe; Arrow keys = keyboard look (turn/pitch); Space =
-    /// jump; Shift/Ctrl = crouch; F/click = fire; 1/2 = weapons; R = respawn;
-    /// Tab = toggle mouse capture; Esc = release capture then quit.
+    /// Handle a key event, routing to menu navigation when a menu is open or
+    /// to gameplay controls otherwise.
     fn handle_key(&mut self, code: KeyCode, pressed: bool, event_loop: &ActiveEventLoop) {
+        use quake_metal::menu::{MenuAction, MenuState};
+
+        // --- Menu navigation (when any menu is open) ---
+        if self.menu.state != MenuState::Playing {
+            if !pressed {
+                return;
+            }
+            match code {
+                // Up/Down or W/S move the selection.
+                KeyCode::ArrowUp | KeyCode::KeyW => self.menu.move_selection(-1),
+                KeyCode::ArrowDown | KeyCode::KeyS => self.menu.move_selection(1),
+                // Enter/Space activate the selected button.
+                KeyCode::Enter | KeyCode::Space => {
+                    if let Some(action) = self.menu.activate_selected() {
+                        self.handle_menu_action(action, event_loop);
+                    }
+                }
+                // Esc: resume from Paused, otherwise quit.
+                KeyCode::Escape => {
+                    if self.menu.state == MenuState::Paused {
+                        self.menu.state = MenuState::Playing;
+                        self.capture_mouse();
+                    } else {
+                        event_loop.exit();
+                    }
+                }
+                // R starts a new game from the Dead menu.
+                KeyCode::KeyR if self.menu.state == MenuState::Dead => {
+                    self.handle_menu_action(MenuAction::NewGame, event_loop);
+                }
+                _ => {}
+            }
+            return;
+        }
+
+        // --- Gameplay controls (no menu open) ---
         match code {
             // Movement (WASD).
             KeyCode::KeyW => self.keys.forward = pressed,
             KeyCode::KeyS => self.keys.back = pressed,
             KeyCode::KeyA => self.keys.left = pressed,
             KeyCode::KeyD => self.keys.right = pressed,
-            // Keyboard look (arrow keys), applied per-frame in build_input.
+            // Keyboard look (arrow keys), applied per-frame in apply_look.
             KeyCode::ArrowUp => self.keys.look_up = pressed,
             KeyCode::ArrowDown => self.keys.look_down = pressed,
             KeyCode::ArrowLeft => self.keys.look_left = pressed,
@@ -460,16 +528,68 @@ impl App {
             KeyCode::KeyR if pressed => self.world = GameWorld::new(),
             // Tab toggles mouse capture.
             KeyCode::Tab if pressed => self.toggle_capture(),
-            // Esc: release capture if held, otherwise quit.
+            // Esc: open the pause menu (release capture).
             KeyCode::Escape if pressed => {
-                if self.mouse_captured {
-                    self.release_capture();
-                } else {
-                    event_loop.exit();
-                }
+                self.menu.state = MenuState::Paused;
+                self.release_capture();
             }
             _ => {}
         }
+    }
+
+    /// Handle activating a menu button.
+    fn handle_menu_action(
+        &mut self,
+        action: quake_metal::menu::MenuAction,
+        event_loop: &ActiveEventLoop,
+    ) {
+        use quake_metal::menu::MenuState;
+        match action {
+            quake_metal::menu::MenuAction::NewGame => {
+                self.world = GameWorld::new();
+                self.menu.state = MenuState::Playing;
+                self.capture_mouse();
+            }
+            quake_metal::menu::MenuAction::Resume => {
+                self.menu.state = MenuState::Playing;
+                self.capture_mouse();
+            }
+            quake_metal::menu::MenuAction::Exit => {
+                event_loop.exit();
+            }
+        }
+    }
+
+    /// Handle a left-click while a menu is open: activate the hovered button.
+    fn menu_left_click(&mut self, event_loop: &ActiveEventLoop) {
+        if let Some(action) = self.menu_click_action() {
+            self.handle_menu_action(action, event_loop);
+        }
+    }
+
+    /// If the last cursor position hovers a menu button, select it and return
+    /// its action; otherwise `None`.
+    fn menu_click_action(&mut self) -> Option<quake_metal::menu::MenuAction> {
+        let (cx, cy) = self.last_cursor?;
+        let idx = self.hit_test_menu_button_at(cx, cy)?;
+        self.menu.selected = idx;
+        self.menu.activate_selected()
+    }
+
+    /// Convert a window pixel position to NDC and hit-test menu buttons.
+    fn hit_test_menu_button_at(&self, px: f64, py: f64) -> Option<usize> {
+        let state = self.state.as_ref()?;
+        let scale = state._window.scale_factor();
+        let size = state._window.inner_size();
+        if size.width == 0 || size.height == 0 {
+            return None;
+        }
+        // Physical pixels -> logical, then to NDC (-1..1, y up).
+        let lx = px / scale;
+        let ly = py / scale;
+        let ndc_x = (lx / size.width as f64) * 2.0 - 1.0;
+        let ndc_y = 1.0 - (ly / size.height as f64) * 2.0;
+        self.menu.hit_test(ndc_x as f32, ndc_y as f32)
     }
 
     /// Toggle mouse cursor capture (Tab).
