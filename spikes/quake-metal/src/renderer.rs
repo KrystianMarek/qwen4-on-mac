@@ -250,14 +250,16 @@ fn push_box(
         [center[0] - hx, center[1] + hy, center[2] + hz],
     ];
 
-    // 6 faces with outward normals (CCW winding seen from outside).
+    // 6 faces with outward normals, wound CCW seen from outside (matches
+    // wgpu FrontFace::Ccw + Face::Back culling). Verified so that for each
+    // quad, cross(v1-v0, v2-v0) points along the face normal.
     let faces: [([f32; 3], [usize; 4]); 6] = [
-        ([0.0, 0.0, -1.0], [0, 1, 2, 3]),
-        ([0.0, 0.0, 1.0], [5, 4, 7, 6]),
-        ([-1.0, 0.0, 0.0], [4, 0, 3, 7]),
-        ([1.0, 0.0, 0.0], [1, 5, 6, 2]),
-        ([0.0, -1.0, 0.0], [4, 5, 1, 0]),
-        ([0.0, 1.0, 0.0], [3, 2, 6, 7]),
+        ([0.0, 0.0, -1.0], [0, 3, 2, 1]), // -Z
+        ([0.0, 0.0, 1.0], [4, 5, 6, 7]),  // +Z
+        ([-1.0, 0.0, 0.0], [0, 4, 7, 3]), // -X
+        ([1.0, 0.0, 0.0], [1, 2, 6, 5]),  // +X
+        ([0.0, -1.0, 0.0], [0, 1, 5, 4]), // -Y
+        ([0.0, 1.0, 0.0], [3, 7, 6, 2]),  // +Y
     ];
 
     for (normal, quad) in faces {
@@ -446,6 +448,10 @@ fn push_box_at(
         corner(-1.0, 1.0, 1.0),
     ];
 
+    // Faces wound CCW seen from outside. NOTE: the (right, up, fwd) camera
+    // basis here is left-handed relative to push_box's (x, y, z) corner
+    // indexing, so the quad winding is reversed compared to push_box. Verified
+    // by dynamic_geometry_triangles_are_ccw_outward.
     let faces: [([f32; 3], [usize; 4]); 6] = [
         ((f * -1.0).to_array(), [0, 1, 2, 3]),
         (f.to_array(), [5, 4, 7, 6]),
@@ -549,6 +555,18 @@ pub fn build_hud_geometry(world: &GameWorld, aspect: f32) -> Vec<HudVertex> {
         push_ndc_rect(&mut v, x, -0.92, 0.03, 0.05, [1.0, 0.85, 0.2, 1.0]);
     }
 
+    // Death / low-health screen tint:
+    //  - Dead (health <= 0): strong red full-screen overlay.
+    //  - Low health (< 30): pulsing red vignette-ish overlay (faint).
+    if world.health <= 0.0 {
+        // Full-screen red death tint.
+        push_ndc_rect(&mut v, -1.0, -1.0, 2.0, 2.0, [0.6, 0.0, 0.0, 0.55]);
+    } else if world.health < 30.0 {
+        // Faint red overlay that intensifies as health drops toward 0.
+        let intensity = (1.0 - world.health / 30.0) * 0.35;
+        push_ndc_rect(&mut v, -1.0, -1.0, 2.0, 2.0, [0.7, 0.0, 0.0, intensity]);
+    }
+
     v
 }
 
@@ -583,6 +601,10 @@ fn push_ndc_rect(v: &mut Vec<HudVertex>, x: f32, y: f32, w: f32, h: f32, color: 
 }
 
 /// Compute the view-projection matrix for a first-person camera.
+///
+/// Uses glam's **DirectX/WebGPU** right-handed projection, which maps clip Z
+/// to `[0, 1]` (Y-up). This matches wgpu/Metal's depth convention; the older
+/// OpenGL `[-1, 1]` projection caused premature near-plane clipping.
 #[must_use]
 pub fn view_proj(pos: [f32; 3], yaw: f32, pitch: f32, aspect: f32) -> Mat4 {
     let (cp, sp) = (pitch.cos(), pitch.sin());
@@ -590,9 +612,10 @@ pub fn view_proj(pos: [f32; 3], yaw: f32, pitch: f32, aspect: f32) -> Mat4 {
     let forward = Vec3::new(cp * cy, cp * sy, sp);
     let eye = Vec3::from(pos);
     let target = eye + forward;
-    // glam 0.34: right-handed Y-up view space (OpenGL NDC convention).
+    // glam 0.34: right-handed Y-up view space.
     let view = glam::camera::rh::view::look_at_mat4(eye, target, Vec3::Z);
-    let proj = glam::camera::rh::proj::opengl::perspective(
+    // DirectX/WebGPU NDC: Z range [0, 1], Y-up (matches wgpu/Metal depth).
+    let proj = glam::camera::rh::proj::directx::perspective(
         std::f32::consts::FRAC_PI_2,
         aspect,
         1.0,
@@ -1312,6 +1335,66 @@ mod tests {
     }
 
     #[test]
+    fn dynamic_geometry_triangles_are_ccw_outward() {
+        // Enemies, rockets, explosions, and the viewmodel are built from boxes
+        // (push_box / push_box_at). Every triangle must be CCW seen from
+        // outside (dot(cross(e1,e2), normal) > 0) so back-face culling keeps
+        // them solid instead of inside-out.
+        let mut world = GameWorld::new();
+        // Add a projectile + explosion so those code paths are exercised too.
+        world.projectiles.push(crate::game::Projectile {
+            id: 99,
+            pos: [10.0, 10.0, 20.0],
+            vel: [100.0, 0.0, 0.0],
+            age: 0.0,
+            splash_radius: 96.0,
+            damage: 50.0,
+        });
+        world.explosions.push(crate::game::Explosion {
+            pos: [5.0, 5.0, 5.0],
+            ttl: 0.2,
+            radius: 64.0,
+        });
+        let geo = build_dynamic_geometry(&world);
+        let mut checked = 0;
+        // Walk triangles (indices come in triples).
+        let mut i = 0;
+        while i + 2 < geo.indices.len() {
+            let chunk = [geo.indices[i], geo.indices[i + 1], geo.indices[i + 2]];
+            let v0 = &geo.vertices[chunk[0] as usize];
+            let v1 = &geo.vertices[chunk[1] as usize];
+            let v2 = &geo.vertices[chunk[2] as usize];
+            let e1 = [
+                v1.pos[0] - v0.pos[0],
+                v1.pos[1] - v0.pos[1],
+                v1.pos[2] - v0.pos[2],
+            ];
+            let e2 = [
+                v2.pos[0] - v0.pos[0],
+                v2.pos[1] - v0.pos[1],
+                v2.pos[2] - v0.pos[2],
+            ];
+            let cross = [
+                e1[1] * e2[2] - e1[2] * e2[1],
+                e1[2] * e2[0] - e1[0] * e2[2],
+                e1[0] * e2[1] - e1[1] * e2[0],
+            ];
+            let dot = cross[0] * v0.normal[0] + cross[1] * v0.normal[1] + cross[2] * v0.normal[2];
+            assert!(
+                dot > 0.0,
+                "dynamic triangle {:?} is inside-out (dot={dot})",
+                chunk
+            );
+            checked += 1;
+            i += 3;
+        }
+        assert!(
+            checked > 50,
+            "expected many dynamic triangles, checked {checked}"
+        );
+    }
+
+    #[test]
     fn arena_geometry_has_triangles() {
         let arena = build_e1m1_arena();
         let geo = build_arena_geometry(&arena.brushes);
@@ -1386,6 +1469,16 @@ mod tests {
     }
 
     #[test]
+    fn hud_death_tint_when_dead() {
+        let mut world = GameWorld::new();
+        let healthy = build_hud_geometry(&world, 16.0 / 9.0).len();
+        world.health = 0.0;
+        let dead = build_hud_geometry(&world, 16.0 / 9.0).len();
+        // The death tint adds one full-screen quad (6 vertices).
+        assert_eq!(dead, healthy + 6, "dead player should add a red tint quad");
+    }
+
+    #[test]
     fn view_proj_is_finite() {
         let vp = view_proj([0.0, 0.0, 50.0], 1.2, 0.3, 16.0 / 9.0);
         for v in vp.to_cols_array_2d().iter().flatten() {
@@ -1398,6 +1491,33 @@ mod tests {
         let a = view_proj([0.0, 0.0, 50.0], 0.0, 0.0, 1.0);
         let b = view_proj([0.0, 0.0, 50.0], 1.0, 0.0, 1.0);
         assert_ne!(a.to_cols_array_2d(), b.to_cols_array_2d());
+    }
+
+    #[test]
+    fn view_proj_depth_maps_near_to_zero_far_to_one() {
+        // wgpu/Metal use [0, 1] clip depth. A point at `near` distance must
+        // project to ndc.z ~ 0 and a point at `far` to ndc.z ~ 1.
+        let near = 1.0f32;
+        let far = 2000.0f32;
+        let eye = [0.0, 0.0, 0.0];
+        let yaw = 0.0; // facing +X
+        let vp = view_proj(eye, yaw, 0.0, 1.0);
+
+        // Point at `near` distance straight ahead (+X).
+        let near_pt = vp * Vec3::new(near, 0.0, 0.0).extend(1.0);
+        let near_ndc_z = near_pt.z / near_pt.w;
+        // Point at `far` distance straight ahead.
+        let far_pt = vp * Vec3::new(far, 0.0, 0.0).extend(1.0);
+        let far_ndc_z = far_pt.z / far_pt.w;
+
+        assert!(
+            (near_ndc_z - 0.0).abs() < 1e-3,
+            "near should map to ndc.z ~ 0, got {near_ndc_z}"
+        );
+        assert!(
+            (far_ndc_z - 1.0).abs() < 1e-3,
+            "far should map to ndc.z ~ 1, got {far_ndc_z}"
+        );
     }
 
     #[test]

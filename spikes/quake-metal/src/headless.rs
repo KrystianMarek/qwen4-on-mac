@@ -26,6 +26,8 @@ pub enum Scenario {
     Flythrough,
     /// Scripted combat: aim, fire shotgun & rocket launcher.
     Combat,
+    /// Multi-angle panoramic inspection: 4 fixed key viewpoints around the arena.
+    Panorama,
 }
 
 /// Machine-readable summary emitted after a headless render run.
@@ -129,7 +131,8 @@ struct Camera {
 /// Scripted input for the given scenario and frame.
 fn scenario_input(scenario: Scenario, frame: u32, world: &GameWorld) -> InputState {
     match scenario {
-        Scenario::Idle => InputState::default(),
+        // Idle and panorama use fixed/neutral state (no scripted movement).
+        Scenario::Idle | Scenario::Panorama => InputState::default(),
         Scenario::Flythrough => flythrough_input(frame, world),
         Scenario::Combat => combat_input(frame, world),
     }
@@ -221,7 +224,7 @@ fn combat_input(frame: u32, world: &GameWorld) -> InputState {
 }
 
 /// Camera position/angles for the given scenario and frame.
-fn camera_for(scenario: Scenario, _frame: u32, world: &GameWorld) -> Camera {
+fn camera_for(scenario: Scenario, frame: u32, world: &GameWorld) -> Camera {
     match scenario {
         Scenario::Idle => Camera {
             // Static camera from spawn looking across the arena (+Y).
@@ -241,6 +244,42 @@ fn camera_for(scenario: Scenario, _frame: u32, world: &GameWorld) -> Camera {
             ],
             yaw: world.yaw,
             pitch: world.pitch,
+        },
+        Scenario::Panorama => panorama_camera(frame),
+    }
+}
+
+/// Fixed panoramic inspection viewpoints (one per frame), chosen to showcase
+/// every corner of the enclosed arena:
+///   0. spawn room looking north down the hall toward the staircase
+///   1. main courtyard looking west at the glowing lava pit
+///   2. looking east through the open doorway into the crate alcove
+///   3. on the elevated bridge looking south back across the courtyard
+fn panorama_camera(frame: u32) -> Camera {
+    match frame {
+        // Spawn room, looking north (+Y) down the hall.
+        0 => Camera {
+            pos: [0.0, -200.0, 8.0 + 48.0],
+            yaw: std::f32::consts::FRAC_PI_2,
+            pitch: 0.0,
+        },
+        // Courtyard center, looking west (-X) at the lava pit.
+        1 => Camera {
+            pos: [0.0, 60.0, 8.0 + 48.0],
+            yaw: std::f32::consts::PI, // -X (west)
+            pitch: -0.15,
+        },
+        // Courtyard, looking east (+X) through the doorway into the alcove.
+        2 => Camera {
+            pos: [0.0, -140.0, 8.0 + 48.0],
+            yaw: 0.0, // +X (east)
+            pitch: 0.0,
+        },
+        // On the bridge, looking south (-Y) back across the courtyard.
+        _ => Camera {
+            pos: [0.0, 340.0, 136.0 + 48.0],
+            yaw: -std::f32::consts::FRAC_PI_2, // -Y (south)
+            pitch: -0.1,
         },
     }
 }

@@ -13,7 +13,7 @@ Each document either defines a **test scenario** (expected pipeline steps, comma
 
 | Document | Description | Status | Date |
 |----------|-------------|--------|------|
-| [2026-12-06-droid-byok-spike-quake-metal.md](2026-12-06-droid-byok-spike-quake-metal.md) | Sustained 584-request (~35m, 45% ctx) Droid BYOK field test: Qwen4 builds a 6,659-LOC Rust + Metal Quake FPS (`mise` + `cargo` + `pytest`, 98/98 tests, 99.89% prefix reuse, 248 tok/s, 0 failures) | Complete | 2026-12-06 |
+| [2026-12-06-droid-byok-spike-quake-metal.md](2026-12-06-droid-byok-spike-quake-metal.md) | Sustained 747-request (~42m, 54% ctx) 6-phase Droid BYOK field test + playtest overhaul: Qwen4 builds a 7,410-LOC Rust + Metal Quake FPS (`mise` + `cargo` + `pytest`, 114/114 tests, 99.91% prefix reuse, 409k SSD cache restore, 249.2 tok/s, 0 failures) | Complete | 2026-12-06 |
 | [2026-12-06-splash-1m-max-context.md](2026-12-06-splash-1m-max-context.md) | Designated daily driver (`Splash 1.7.7 + DFlash2`, `UD-Q6_K_XL`) max-context test up to `1,006,108` real tokens (1M window, 4/4 retrieval, `140 tok/s` decode, `0 B` SSD spill) | Complete | 2026-12-06 |
 | [2026-12-06-6bit-quality-eval.md](2026-12-06-6bit-quality-eval.md) | 5-suite 6-bit quality, greedy equivalence, tool calling, coding-agent termination, coding `pass@1`, and 36k/140k retrieval across all 5 configs (`q4m-baseline-quality`) | Complete | 2026-12-06 |
 | [2026-12-06-phase2-gguf-splash-llama-mlx-serve.md](2026-12-06-phase2-gguf-splash-llama-mlx-serve.md) | Phase 2 GGUF sweep (`Splash 1.7.7 + DFlash2`, `llama.cpp`, `mlx-serve --mlx-gguf` on `UD-Q6_K_XL`) & 4-engine M5 Max leaderboard | Complete | 2026-12-06 |

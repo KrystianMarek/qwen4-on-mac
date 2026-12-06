@@ -121,7 +121,7 @@ def test_version_flag() -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("scenario", ["idle", "flythrough", "combat"])
+@pytest.mark.parametrize("scenario", ["idle", "flythrough", "combat", "panorama"])
 def test_headless_renders_metal_frames_all_scenarios(
     scenario: str, tmp_path: Path
 ) -> None:
@@ -159,7 +159,7 @@ def test_headless_renders_metal_frames_all_scenarios(
             assert img.size == (640, 360)
 
 
-@pytest.mark.parametrize("scenario", ["idle", "flythrough", "combat"])
+@pytest.mark.parametrize("scenario", ["idle", "flythrough", "combat", "panorama"])
 def test_frames_have_rich_color_content(scenario: str, tmp_path: Path) -> None:
     """Rendered frames contain real 3D content (many distinct colors)."""
     run_cli(
@@ -293,6 +293,38 @@ def test_determinism_identical_runs(tmp_path: Path) -> None:
     s1 = json_line(r1.stdout)
     s2 = json_line(r2.stdout)
     assert s1["final_state"] == s2["final_state"], "deterministic runs must match"
+
+
+def test_panorama_viewpoints_are_distinct(tmp_path: Path) -> None:
+    """The panorama scenario renders 4 distinct key viewpoints."""
+    result = run_cli(
+        "--headless",
+        "--scenario",
+        "panorama",
+        "--render-out",
+        str(tmp_path),
+        "--frames",
+        "4",
+        "--ticks-per-frame",
+        "1",
+        "--width",
+        "320",
+        "--height",
+        "180",
+    )
+    assert result.returncode == 0
+    summary = json_line(result.stdout)
+    assert summary["backend"] == "Metal"
+
+    hashes = set()
+    for i in range(4):
+        frame = tmp_path / f"frame-{i:03}.png"
+        assert frame.is_file()
+        with Image.open(frame) as img:
+            assert img.size == (320, 180)
+        hashes.add(frame.read_bytes())
+    # All 4 viewpoints must be visually distinct.
+    assert len(hashes) == 4, "panorama viewpoints should all be distinct"
 
 
 def test_frames_vary_across_index(tmp_path: Path) -> None:

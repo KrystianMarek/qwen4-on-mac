@@ -51,7 +51,7 @@ Status: ✅ live · 🚧 stub / planned
 | [runbooks/daily-driver-splash-qwen4.md](runbooks/daily-driver-splash-qwen4.md) | Designated daily-driver runbook (`Splash 1.7.7 + DFlash2`, `UD-Q6_K_XL`, full 1M context) |
 | [development/](development/README.md) | Developer guides, setup, post-mortems |
 | [benchmarks/](benchmarks/README.md) | E2E verification scenarios and benchmark runs |
-| [benchmarks/2026-12-06-droid-byok-spike-quake-metal.md](benchmarks/2026-12-06-droid-byok-spike-quake-metal.md) | Sustained 584-request Droid BYOK coding spike (`spikes/quake-metal/`: 6,659-LOC Rust + Metal Quake FPS, `mise`, 98/98 tests, 99.89% prefix reuse, 248 tok/s) |
+| [benchmarks/2026-12-06-droid-byok-spike-quake-metal.md](benchmarks/2026-12-06-droid-byok-spike-quake-metal.md) | Sustained 747-request 6-phase Droid BYOK coding spike & playtest overhaul (`spikes/quake-metal/`: 7,410-LOC Rust + Metal Quake FPS, `mise`, 114/114 tests, 99.91% prefix reuse, 249.2 tok/s) |
 | [benchmarks/2026-12-06-splash-1m-max-context.md](benchmarks/2026-12-06-splash-1m-max-context.md) | Designated daily driver (`Splash 1.7.7 + DFlash2`) max-context scaling test up to `1,006,108` real tokens (4/4 retrieval, `140 tok/s`, 0 B spill) |
 | [benchmarks/2026-12-06-6bit-quality-eval.md](benchmarks/2026-12-06-6bit-quality-eval.md) | 5-suite 6-bit quality evaluation (greedy parity, tools, agent patches, coding `pass@1`, 36k/140k retrieval) across all 5 configs |
 | [benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md](benchmarks/2026-12-06-phase2-gguf-splash-llama-mlx-serve.md) | Phase 2 GGUF sweep (`Splash 1.7.7 + DFlash2`, `llama.cpp`, `mlx-serve --mlx-gguf`) & 4-engine M5 Max 6-bit leaderboard |

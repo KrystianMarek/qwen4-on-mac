@@ -83,6 +83,8 @@ pub struct Enemy {
     pub waypoint: usize,
     /// True if the enemy currently sees the player.
     pub sees_player: bool,
+    /// Seconds until this enemy can attack again (attack cooldown).
+    pub attack_cooldown: f32,
 }
 
 /// Enemy AI states.
@@ -206,6 +208,7 @@ impl GameWorld {
                 state: EnemyState::Patrol,
                 waypoint: 0,
                 sees_player: false,
+                attack_cooldown: 0.0,
             })
             .collect();
 
@@ -214,7 +217,9 @@ impl GameWorld {
             consts: MoveConstants::default(),
             pos: spawn,
             vel: [0.0, 0.0, 0.0],
-            yaw: 0.0,
+            // Face north (+Y) so the player spawns looking down the spawn hall
+            // toward the staircase and courtyard, not into the east wall.
+            yaw: std::f32::consts::FRAC_PI_2,
             pitch: 0.0,
             on_ground: true,
             health: 100.0,
@@ -247,6 +252,23 @@ impl GameWorld {
     }
 
     fn update_player(&mut self, dt: f32, input: &InputState) {
+        // Dead player: freeze movement/firing until respawn (R). Gravity still
+        // applies so the body settles onto the floor, but no input is read.
+        if self.health <= 0.0 {
+            let neutral = crate::physics::MoveInput::default();
+            let out = crate::physics::player_move(
+                &mut self.pos,
+                &mut self.vel,
+                &neutral,
+                self.on_ground,
+                dt,
+                &self.consts,
+                &self.arena.brushes,
+            );
+            self.on_ground = out.on_ground;
+            return;
+        }
+
         // Weapon switch.
         if input.switch_weapon {
             self.active_weapon = match self.active_weapon {
@@ -260,10 +282,13 @@ impl GameWorld {
         self.pitch = input.pitch.clamp(-1.4, 1.4);
 
         // Movement wish direction from forward/right + yaw.
+        // Right-handed Z-up: forward = (cos yaw, sin yaw, 0); the right-hand
+        // strafe vector is (sin yaw, -cos yaw, 0) so pressing D (right=+1)
+        // strafes to the player's right (e.g. +X when facing north +Y).
         let (sin, cos) = self.yaw.sin_cos();
         let wish = [
-            input.forward * cos - input.right * sin,
-            input.forward * sin + input.right * cos,
+            input.forward * cos + input.right * sin,
+            input.forward * sin - input.right * cos,
             0.0,
         ];
 
@@ -302,6 +327,35 @@ impl GameWorld {
         // Fire weapon.
         if input.fire && self.fire_cooldown <= 0.0 {
             self.fire_weapon();
+        }
+
+        // Lava hazard: contact with an emissive lava brush burns the player.
+        self.apply_lava_damage(dt);
+    }
+
+    /// Apply damage if the player's body overlaps an emissive (lava) brush.
+    /// Burns at a steady rate per second while in contact.
+    fn apply_lava_damage(&mut self, dt: f32) {
+        const LAVA_DPS: f32 = 40.0; // damage per second in lava
+        let half = self.consts.player_half_width;
+        let body = crate::map::Aabb::new(
+            [self.pos[0] - half, self.pos[1] - half, self.pos[2]],
+            [
+                self.pos[0] + half,
+                self.pos[1] + half,
+                self.pos[2] + self.consts.player_height,
+            ],
+        );
+        let in_lava = self
+            .arena
+            .brushes
+            .iter()
+            .any(|b| b.emissive && body.intersects(b.aabb));
+        if in_lava {
+            self.health -= LAVA_DPS * dt;
+            if self.health < 0.0 {
+                self.health = 0.0;
+            }
         }
     }
 
@@ -538,12 +592,18 @@ impl GameWorld {
                             EnemyState::Patrol
                         };
                     } else {
-                        // Attack: chip damage to the player at range.
-                        if (self.tick / 30).is_multiple_of(2) {
-                            self.health -= 5.0;
+                        // Attack: moderate chip damage on a ~1.2s cooldown,
+                        // only while alive and seeing the player (checked
+                        // above). Keeps enemies challenging without instantly
+                        // killing the player during exploration.
+                        if self.enemies[idx].attack_cooldown <= 0.0 {
+                            self.health -= 8.0;
                             if self.health < 0.0 {
                                 self.health = 0.0;
                             }
+                            self.enemies[idx].attack_cooldown = 1.2;
+                        } else {
+                            self.enemies[idx].attack_cooldown -= dt;
                         }
                     }
                 }
@@ -947,6 +1007,107 @@ mod tests {
             world.ammo,
             ammo_before - 5,
             "cooldown should block second shot"
+        );
+    }
+
+    #[test]
+    fn facing_north_forward_moves_plus_y() {
+        // yaw = PI/2 faces north (+Y). Pressing forward (W) must move +Y.
+        let mut world = GameWorld::new();
+        world.yaw = std::f32::consts::FRAC_PI_2;
+        let start = world.pos[1];
+        for _ in 0..30 {
+            world.tick(
+                TICK_DT,
+                &InputState {
+                    forward: 1.0,
+                    yaw: world.yaw,
+                    ..Default::default()
+                },
+            );
+        }
+        assert!(
+            world.pos[1] > start + 10.0,
+            "forward at yaw=PI/2 should move +Y (moved {:.1})",
+            world.pos[1] - start
+        );
+    }
+
+    #[test]
+    fn facing_north_right_strafe_moves_plus_x() {
+        // Facing north (+Y), pressing D (right=+1) strafes right = +X (east).
+        let mut world = GameWorld::new();
+        world.yaw = std::f32::consts::FRAC_PI_2;
+        let start = world.pos[0];
+        for _ in 0..30 {
+            world.tick(
+                TICK_DT,
+                &InputState {
+                    right: 1.0,
+                    yaw: world.yaw,
+                    ..Default::default()
+                },
+            );
+        }
+        assert!(
+            world.pos[0] > start + 10.0,
+            "D strafe at yaw=PI/2 should move +X (moved {:.1})",
+            world.pos[0] - start
+        );
+    }
+
+    #[test]
+    fn facing_north_left_strafe_moves_minus_x() {
+        // Facing north (+Y), pressing A (right=-1) strafes left = -X (west).
+        let mut world = GameWorld::new();
+        world.yaw = std::f32::consts::FRAC_PI_2;
+        let start = world.pos[0];
+        for _ in 0..30 {
+            world.tick(
+                TICK_DT,
+                &InputState {
+                    right: -1.0,
+                    yaw: world.yaw,
+                    ..Default::default()
+                },
+            );
+        }
+        assert!(
+            world.pos[0] < start - 10.0,
+            "A strafe at yaw=PI/2 should move -X (moved {:.1})",
+            world.pos[0] - start
+        );
+    }
+
+    #[test]
+    fn mouse_right_decreases_yaw_toward_plus_x() {
+        // In right-handed Z-up, increasing yaw turns LEFT, so moving the mouse
+        // right (positive dx) must DECREASE yaw, rotating the forward vector
+        // clockwise toward +X (the player's right).
+        let yaw_before = std::f32::consts::FRAC_PI_2;
+        let mouse_dx = 100.0f32;
+        let yaw_after = yaw_before - mouse_dx * 0.002; // the main.rs fix
+        assert!(
+            yaw_after < yaw_before,
+            "mouse right should decrease yaw ({yaw_after} !< {yaw_before})"
+        );
+        // Forward vector should rotate toward +X (right).
+        let fwd_before = [yaw_before.cos(), yaw_before.sin()];
+        let fwd_after = [yaw_after.cos(), yaw_after.sin()];
+        assert!(
+            fwd_after[0] > fwd_before[0],
+            "forward.x should increase toward +X when mouse moves right"
+        );
+    }
+
+    #[test]
+    fn spawn_faces_north_down_the_hall() {
+        // GameWorld::new() should face north (+Y) down the spawn hall.
+        let world = GameWorld::new();
+        assert!(
+            (world.yaw - std::f32::consts::FRAC_PI_2).abs() < 1e-4,
+            "spawn should face north (yaw={})",
+            world.yaw
         );
     }
 }

@@ -154,19 +154,25 @@ impl Mesh {
 
 /// The six axis-aligned face normals with their UV axes, for box faces:
 /// (normal, u-axis, v-axis) where u/v are the two tangent directions.
+///
+/// IMPORTANT: every face is chosen so `cross(u_axis, v_axis) == normal`.
+/// This makes the baked triangles counter-clockwise when seen from outside,
+/// matching wgpu's `FrontFace::Ccw` + `Face::Back` culling. (Four of the six
+/// were previously inverted, so back-face culling discarded them and made
+/// pillars/floors/ceilings see-through.)
 const FACE_AXES: [[[f32; 3]; 3]; 6] = [
-    // -X face (normal points -x)
-    ([[-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]),
-    // +X
-    ([[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0]]),
-    // -Y
+    // -X face: u=[0,-1,0], v=[0,0,1] -> u x v = [-1,0,0]
+    ([[-1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0]]),
+    // +X face: u=[0,1,0], v=[0,0,1] -> u x v = [1,0,0]
+    ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]),
+    // -Y face: u=[1,0,0], v=[0,0,1] -> u x v = [0,-1,0]
     ([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
-    // +Y
+    // +Y face: u=[-1,0,0], v=[0,0,1] -> u x v = [0,1,0]
     ([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
-    // -Z (floor-facing down)
-    ([[0.0, 0.0, -1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]),
-    // +Z (ceiling-facing up)
-    ([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0]]),
+    // -Z face (floor-facing down): u=[1,0,0], v=[0,-1,0] -> u x v = [0,0,-1]
+    ([[0.0, 0.0, -1.0], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0]]),
+    // +Z face (ceiling-facing up): u=[1,0,0], v=[0,1,0] -> u x v = [0,0,1]
+    ([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]),
 ];
 
 /// Bake a mesh from world brushes, point lights, and ambient light.
@@ -413,119 +419,221 @@ const T_TECH: u32 = Tile::TechFloor as u32;
 const T_SKY: u32 = Tile::Sky as u32;
 
 /// Build the procedural E1M1-inspired arena.
+///
+/// A cohesive, fully enclosed, watertight Quake-style multi-room arena with
+/// zero holes to the void:
+/// - Full outer perimeter walls (S/N/W/E) + a complete main courtyard floor.
+/// - Spawn room (south) opening north into the courtyard, with an open east
+///   doorway to the crate alcove and a west archway to a recessed glowing lava
+///   pit (solid floor underneath, low curb walkway around it).
+/// - Solid stepped staircase (risers extend to z=0) with side stringer walls,
+///   climbing to an elevated metal bridge/overlook with parapets.
+/// - Solid ceiling over the spawn room & alcove + a high moody sky roof over
+///   the courtyard, with overhead beams and warm point lights throughout.
 #[must_use]
 pub fn build_e1m1_arena() -> Arena {
     let mut brushes = Vec::new();
     let mut lights = Vec::new();
 
-    // --- Spawn chamber floor (south): 256x256 at z=0..8 ---
+    // Arena bounds (playable interior). Perimeter walls sit just outside these.
+    //   x in [-320, 320], y in [-280, 440], z in [0, 280].
+
+    // --- Full main courtyard floor (covers the entire arena footprint) ---
     brushes.push(Brush::solid(
-        Aabb::new([-128.0, -256.0, 0.0], [128.0, 0.0, 8.0]),
+        Aabb::new([-320.0, -280.0, 0.0], [320.0, 440.0, 8.0]),
         T_STONE,
     ));
-    // --- Spawn chamber walls (south, west, east; north opens to stairs) ---
-    brushes.push(Brush::solid(
-        Aabb::new([-136.0, -264.0, 0.0], [136.0, -256.0, 96.0]),
-        T_STONE,
-    )); // south wall
-    brushes.push(Brush::solid(
-        Aabb::new([-136.0, -256.0, 0.0], [-128.0, 0.0, 96.0]),
-        T_STONE,
-    )); // west wall
-    brushes.push(Brush::solid(
-        Aabb::new([128.0, -256.0, 0.0], [136.0, 0.0, 96.0]),
-        T_STONE,
-    )); // east wall
 
-    // --- Stepped staircase: 8 steps, 16 high, 32 deep, 128 wide ---
-    // Steps ascend from z=8 (spawn floor) northward (+Y) to z=128 (bridge).
-    for step in 0..8 {
-        let z0 = 8.0 + step as f32 * 16.0;
-        let y0 = step as f32 * 32.0;
-        brushes.push(Brush::solid(
-            Aabb::new([-64.0, y0, z0], [64.0, y0 + 32.0, z0 + 16.0]),
-            T_TECH,
-        ));
-    }
-
-    // --- Elevated bridge/overlook at z=128..136, spanning x=-128..128 ---
+    // --- Outer perimeter walls (S, N, W, E) rising to the sky roof ---
+    // South wall.
     brushes.push(Brush::solid(
-        Aabb::new([-128.0, 256.0, 128.0], [128.0, 384.0, 136.0]),
-        T_METAL,
+        Aabb::new([-328.0, -288.0, 0.0], [328.0, -280.0, 280.0]),
+        T_STONE,
     ));
-    // Bridge support pillars below.
-    for px in [-96.0, 0.0, 96.0] {
-        brushes.push(Brush::solid(
-            Aabb::new([px - 12.0, 300.0, 0.0], [px + 12.0, 340.0, 128.0]),
-            T_STONE,
-        ));
-    }
-
-    // --- Stone pillars flanking the bridge (north end) ---
-    for px in [-112.0, 112.0] {
-        brushes.push(Brush::solid(
-            Aabb::new([px - 16.0, 368.0, 136.0], [px + 16.0, 400.0, 232.0]),
-            T_STONE,
-        ));
-    }
-
-    // --- Side alcove (east) with crates ---
-    // Alcove floor + back wall + side walls, open to the west.
+    // North wall.
     brushes.push(Brush::solid(
-        Aabb::new([136.0, -224.0, 0.0], [264.0, -96.0, 8.0]),
-        T_TECH,
+        Aabb::new([-328.0, 440.0, 0.0], [328.0, 448.0, 280.0]),
+        T_STONE,
     ));
+    // West wall.
     brushes.push(Brush::solid(
-        Aabb::new([264.0, -224.0, 0.0], [272.0, -96.0, 80.0]),
+        Aabb::new([-328.0, -288.0, 0.0], [-320.0, 448.0, 280.0]),
         T_STONE,
-    )); // east wall
+    ));
+    // East wall.
     brushes.push(Brush::solid(
-        Aabb::new([136.0, -232.0, 0.0], [272.0, -224.0, 80.0]),
+        Aabb::new([320.0, -288.0, 0.0], [328.0, 448.0, 280.0]),
         T_STONE,
-    )); // north wall
+    ));
+
+    // --- High moody sky roof over the whole arena (encloses the courtyard) ---
     brushes.push(Brush::solid(
-        Aabb::new([136.0, -96.0, 0.0], [272.0, -88.0, 80.0]),
+        Aabb::new([-328.0, -288.0, 272.0], [328.0, 448.0, 280.0]),
+        T_SKY,
+    ));
+
+    // --- Spawn room (south): solid ceiling + side walls, open north ---
+    // Spawn room occupies x in [-136, 136], y in [-260, -64], z in [0, 96].
+    // Ceiling over the spawn room.
+    brushes.push(Brush::solid(
+        Aabb::new([-136.0, -260.0, 96.0], [136.0, -64.0, 104.0]),
+        T_SKY,
+    ));
+    // Spawn room west wall (with a west archway opening to the lava pit area).
+    // The archway is a gap at y in [-160, -80], z in [0, 64].
+    brushes.push(Brush::solid(
+        Aabb::new([-136.0, -260.0, 0.0], [-128.0, -160.0, 96.0]),
         T_STONE,
-    )); // south wall
+    )); // west wall, south segment
+    brushes.push(Brush::solid(
+        Aabb::new([-136.0, -80.0, 0.0], [-128.0, -64.0, 96.0]),
+        T_STONE,
+    )); // west wall, north segment
+    brushes.push(Brush::solid(
+        Aabb::new([-136.0, -160.0, 64.0], [-128.0, -80.0, 96.0]),
+        T_STONE,
+    )); // west archway lintel (above the opening)
+    // Spawn room east wall (with an east doorway opening to the crate alcove).
+    // Doorway gap at y in [-180, -100], z in [0, 64].
+    brushes.push(Brush::solid(
+        Aabb::new([128.0, -260.0, 0.0], [136.0, -180.0, 96.0]),
+        T_STONE,
+    )); // east wall, south segment
+    brushes.push(Brush::solid(
+        Aabb::new([128.0, -100.0, 0.0], [136.0, -64.0, 96.0]),
+        T_STONE,
+    )); // east wall, north segment
+    brushes.push(Brush::solid(
+        Aabb::new([128.0, -180.0, 64.0], [136.0, -100.0, 96.0]),
+        T_STONE,
+    )); // east doorway lintel
+
+    // --- East crate alcove (reachable through the east doorway) ---
+    // Alcove occupies x in [136, 280], y in [-220, -80], with its own ceiling.
+    brushes.push(Brush::solid(
+        Aabb::new([136.0, -220.0, 80.0], [280.0, -80.0, 88.0]),
+        T_SKY,
+    )); // alcove ceiling
+    brushes.push(Brush::solid(
+        Aabb::new([280.0, -220.0, 0.0], [288.0, -80.0, 80.0]),
+        T_STONE,
+    )); // alcove east wall
+    brushes.push(Brush::solid(
+        Aabb::new([136.0, -228.0, 0.0], [288.0, -220.0, 80.0]),
+        T_STONE,
+    )); // alcove south wall
+    brushes.push(Brush::solid(
+        Aabb::new([136.0, -80.0, 0.0], [288.0, -72.0, 80.0]),
+        T_STONE,
+    )); // alcove north wall
     // Crates in the alcove.
     brushes.push(Brush::solid(
-        Aabb::new([160.0, -200.0, 8.0], [208.0, -152.0, 56.0]),
+        Aabb::new([168.0, -200.0, 8.0], [216.0, -152.0, 56.0]),
         T_CRATE,
     ));
     brushes.push(Brush::solid(
-        Aabb::new([216.0, -184.0, 8.0], [256.0, -144.0, 48.0]),
+        Aabb::new([224.0, -184.0, 8.0], [264.0, -144.0, 48.0]),
         T_CRATE,
     ));
     brushes.push(Brush::solid(
-        Aabb::new([176.0, -136.0, 8.0], [216.0, -104.0, 40.0]),
+        Aabb::new([184.0, -136.0, 8.0], [224.0, -104.0, 40.0]),
         T_CRATE,
     ));
 
-    // --- Recessed glowing lava pit (west of the stairs) ---
-    // Pit basin: recessed 24 below the spawn floor, 96x96, at x=-224..-128.
+    // --- West glowing lava pit (reachable through the west archway) ---
+    // Recessed basin at x in [-300, -160], y in [-200, -60], recessed 24 below
+    // the floor. Solid pit floor underneath; lava surface above it; low curb
+    // walkway around the rim so the player can walk around without falling in.
+    // Pit basin floor (solid, recessed).
     brushes.push(Brush::solid(
-        Aabb::new([-232.0, -128.0, -24.0], [-120.0, -32.0, -16.0]),
+        Aabb::new([-300.0, -200.0, -24.0], [-160.0, -60.0, -16.0]),
         T_STONE,
-    )); // pit floor
+    ));
     // Lava surface (emissive) just above the pit floor.
     brushes.push(Brush::emissive_brush(
-        Aabb::new([-224.0, -120.0, -16.0], [-128.0, -40.0, -8.0]),
+        Aabb::new([-292.0, -192.0, -16.0], [-168.0, -68.0, -8.0]),
         T_LAVA,
         [1.0, 0.45, 0.1],
         1.2,
     ));
-    // Pit rim walls (low, so the player can see in).
+    // Low curb around the pit (24 tall from the recessed floor, i.e. top at z=8,
+    // flush with the main floor) so the player can see in and walk around.
+    // We build the curb as a ring of low walls around the lava surface.
+    let curb = [
+        // south curb
+        Aabb::new([-300.0, -208.0, -16.0], [-160.0, -200.0, 8.0]),
+        // north curb
+        Aabb::new([-300.0, -60.0, -16.0], [-160.0, -52.0, 8.0]),
+        // west curb
+        Aabb::new([-308.0, -208.0, -16.0], [-300.0, -52.0, 8.0]),
+        // east curb
+        Aabb::new([-160.0, -208.0, -16.0], [-152.0, -52.0, 8.0]),
+    ];
+    for aabb in curb {
+        brushes.push(Brush::solid(aabb, T_STONE));
+    }
+    // Fill the gap between the main floor and the pit rim on the east side
+    // (so walking west from the spawn room reaches the curb walkway solidly).
     brushes.push(Brush::solid(
-        Aabb::new([-232.0, -128.0, -16.0], [-224.0, -32.0, 8.0]),
-        T_STONE,
-    ));
-    brushes.push(Brush::solid(
-        Aabb::new([-232.0, -128.0, -16.0], [-120.0, -120.0, 8.0]),
+        Aabb::new([-160.0, -208.0, 0.0], [-136.0, -52.0, 8.0]),
         T_STONE,
     ));
 
-    // --- Overhead archways/beams above the spawn chamber ---
-    // Two beams crossing the chamber at z=80, plus an arch ring.
+    // --- Solid stepped staircase (y in [0, 256]) with side stringers ---
+    // 8 steps, each 16 high and 32 deep, 128 wide (x in [-64, 64]). Each step
+    // is a solid block from z=0 up to its tread (no floating slabs / gaps).
+    for step in 0..8 {
+        let tread_z = 8.0 + (step as f32 + 1.0) * 16.0; // top surface of step
+        let y0 = step as f32 * 32.0;
+        brushes.push(Brush::solid(
+            Aabb::new([-64.0, y0, 0.0], [64.0, y0 + 32.0, tread_z]),
+            T_TECH,
+        ));
+    }
+    // Side stringer walls flanking the staircase (low parapets).
+    brushes.push(Brush::solid(
+        Aabb::new([-80.0, 0.0, 8.0], [-64.0, 256.0, 40.0]),
+        T_STONE,
+    ));
+    brushes.push(Brush::solid(
+        Aabb::new([64.0, 0.0, 8.0], [80.0, 256.0, 40.0]),
+        T_STONE,
+    ));
+
+    // --- Elevated metal bridge / overlook (z=128, y in [256, 420]) ---
+    brushes.push(Brush::solid(
+        Aabb::new([-128.0, 256.0, 128.0], [128.0, 420.0, 136.0]),
+        T_METAL,
+    ));
+    // Bridge support pillars below (solid to the floor).
+    for px in [-96.0, 0.0, 96.0] {
+        brushes.push(Brush::solid(
+            Aabb::new([px - 12.0, 320.0, 0.0], [px + 12.0, 360.0, 128.0]),
+            T_STONE,
+        ));
+    }
+    // Low parapet walls along the bridge sides + back (north) wall.
+    brushes.push(Brush::solid(
+        Aabb::new([-128.0, 256.0, 136.0], [-112.0, 420.0, 160.0]),
+        T_STONE,
+    )); // west parapet
+    brushes.push(Brush::solid(
+        Aabb::new([112.0, 256.0, 136.0], [128.0, 420.0, 160.0]),
+        T_STONE,
+    )); // east parapet
+    brushes.push(Brush::solid(
+        Aabb::new([-128.0, 404.0, 136.0], [128.0, 420.0, 160.0]),
+        T_STONE,
+    )); // north back wall
+    // Stone pillars flanking the bridge (decorative + light anchors).
+    for px in [-112.0, 112.0] {
+        brushes.push(Brush::solid(
+            Aabb::new([px - 16.0, 380.0, 136.0], [px + 16.0, 412.0, 232.0]),
+            T_STONE,
+        ));
+    }
+
+    // --- Overhead riveted metal beams across the courtyard + spawn room ---
     brushes.push(Brush::solid(
         Aabb::new([-128.0, -192.0, 80.0], [128.0, -160.0, 96.0]),
         T_METAL,
@@ -534,45 +642,45 @@ pub fn build_e1m1_arena() -> Arena {
         Aabb::new([-128.0, -96.0, 80.0], [128.0, -64.0, 96.0]),
         T_METAL,
     ));
-    // Arch cross-beams.
+    // Courtyard cross-beams at height.
     brushes.push(Brush::solid(
-        Aabb::new([-96.0, -256.0, 88.0], [-64.0, 0.0, 104.0]),
+        Aabb::new([-200.0, 120.0, 200.0], [200.0, 152.0, 216.0]),
         T_METAL,
     ));
     brushes.push(Brush::solid(
-        Aabb::new([64.0, -256.0, 88.0], [96.0, 0.0, 104.0]),
+        Aabb::new([-200.0, 300.0, 200.0], [200.0, 332.0, 216.0]),
         T_METAL,
     ));
 
-    // --- Overhead sky/ceiling above the spawn chamber (open-air feel) ---
-    brushes.push(Brush::solid(
-        Aabb::new([-136.0, -264.0, 96.0], [136.0, 0.0, 104.0]),
-        T_SKY,
-    ));
-
-    // --- Point-light emitters ---
+    // --- Point-light emitters across all rooms ---
     lights.push(PointLight {
-        pos: [0.0, -128.0, 72.0],
+        pos: [0.0, -160.0, 72.0],
         color: [1.0, 0.9, 0.7],
         radius: 220.0,
         intensity: 0.9,
-    }); // spawn chamber
+    }); // spawn room
     lights.push(PointLight {
-        pos: [0.0, 320.0, 200.0],
+        pos: [0.0, 60.0, 180.0],
+        color: [0.9, 0.85, 0.8],
+        radius: 320.0,
+        intensity: 0.7,
+    }); // courtyard
+    lights.push(PointLight {
+        pos: [0.0, 340.0, 200.0],
         color: [0.8, 0.85, 1.0],
         radius: 260.0,
         intensity: 0.8,
     }); // bridge/overlook
     lights.push(PointLight {
-        pos: [-176.0, -80.0, 24.0],
+        pos: [-230.0, -130.0, 24.0],
         color: [1.0, 0.5, 0.15],
-        radius: 180.0,
+        radius: 220.0,
         intensity: 1.1,
     }); // lava pit glow
     lights.push(PointLight {
-        pos: [200.0, -160.0, 64.0],
+        pos: [210.0, -150.0, 64.0],
         color: [0.9, 0.8, 0.6],
-        radius: 160.0,
+        radius: 180.0,
         intensity: 0.6,
     }); // crate alcove
 
@@ -581,10 +689,10 @@ pub fn build_e1m1_arena() -> Arena {
         lights,
         spawn: [0.0, -200.0, 8.0],
         enemy_spawns: vec![
-            [0.0, 320.0, 136.0],  // on the bridge
-            [-96.0, -64.0, 8.0],  // spawn chamber north
-            [200.0, -160.0, 8.0], // crate alcove
-            [0.0, 64.0, 72.0],    // mid-staircase landing
+            [0.0, 340.0, 136.0],  // on the bridge
+            [-96.0, -40.0, 8.0],  // spawn room north / courtyard edge
+            [250.0, -110.0, 8.0], // crate alcove (clear of the crates)
+            [160.0, 150.0, 8.0],  // open courtyard east of the staircase
         ],
     }
 }
@@ -772,5 +880,156 @@ mod tests {
                 w[1] - w[0]
             );
         }
+    }
+
+    #[test]
+    fn face_axes_winding_matches_normals() {
+        // Every FACE_AXES entry must satisfy cross(u_axis, v_axis) == normal so
+        // baked triangles are CCW from outside (wgpu FrontFace::Ccw + Back cull).
+        for face in FACE_AXES.iter() {
+            let [normal, u, v] = *face;
+            let cross = [
+                u[1] * v[2] - u[2] * v[1],
+                u[2] * v[0] - u[0] * v[2],
+                u[0] * v[1] - u[1] * v[0],
+            ];
+            for i in 0..3 {
+                assert!(
+                    (cross[i] - normal[i]).abs() < 1e-4,
+                    "FACE_AXES winding inverted: cross(u,v)={cross:?} normal={normal:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn arena_spawns_are_enclosed_and_on_solid_floor() {
+        // Player + enemy spawns must be strictly inside the arena perimeter,
+        // resting on a solid floor, and NOT overlapping any solid wall brush.
+        let arena = build_e1m1_arena();
+        let half = 16.0;
+        let height = 56.0;
+
+        let spawns = std::iter::once(arena.spawn)
+            .chain(arena.enemy_spawns.iter().copied())
+            .collect::<Vec<_>>();
+        assert_eq!(spawns.len(), 5, "1 player + 4 enemy spawns");
+
+        for spawn in spawns {
+            // Inside the arena perimeter (x [-320,320], y [-280,440]).
+            assert!(
+                spawn[0] > -320.0 && spawn[0] < 320.0 && spawn[1] > -280.0 && spawn[1] < 440.0,
+                "spawn {spawn:?} outside arena perimeter"
+            );
+
+            // The player AABB at the spawn must not overlap any solid brush.
+            // Lift the body 1 unit above the feet so resting-on-floor contact
+            // (which `intersects` counts via <=) isn't a false positive.
+            let body = Aabb::new(
+                [spawn[0] - half, spawn[1] - half, spawn[2] + 1.0],
+                [spawn[0] + half, spawn[1] + half, spawn[2] + 1.0 + height],
+            );
+            for b in &arena.brushes {
+                assert!(
+                    !body.intersects(b.aabb),
+                    "spawn {spawn:?} overlaps a solid brush at {:?}",
+                    b.aabb
+                );
+            }
+
+            // Resting on a solid floor: a probe just below the feet hits something.
+            let probe = Aabb::new(
+                [spawn[0] - half, spawn[1] - half, spawn[2] - 2.0],
+                [spawn[0] + half, spawn[1] + half, spawn[2]],
+            );
+            assert!(
+                arena.brushes.iter().any(|b| probe.intersects(b.aabb)),
+                "spawn {spawn:?} is not resting on a solid floor"
+            );
+        }
+    }
+
+    #[test]
+    fn arena_east_alcove_and_west_lava_reachable_from_spawn() {
+        // The east doorway and west archway must be open passages: line of
+        // sight from the spawn room through each opening into the adjacent
+        // space must be unblocked (we target points just past the openings,
+        // before any crates/lava that could legitimately occlude).
+        let arena = build_e1m1_arena();
+        let eye = [arena.spawn[0], arena.spawn[1], arena.spawn[2] + 48.0];
+
+        // East doorway (x=128..136, y=-180..-100, z=0..64) leads into the
+        // crate alcove. Target a point just inside the alcove past the doorway.
+        let alcove_inside = [180.0, -140.0, 20.0];
+        assert!(
+            line_of_sight(eye, alcove_inside, &arena.brushes),
+            "east doorway should be an open passage into the crate alcove"
+        );
+
+        // West archway (x=-136..-128, y=-160..-80, z=0..64) overlooks the lava
+        // pit. Target a point just past the archway over the lava area.
+        let lava_view = [-200.0, -130.0, 8.0];
+        assert!(
+            line_of_sight(eye, lava_view, &arena.brushes),
+            "west archway should be an open passage to the lava pit"
+        );
+    }
+
+    #[test]
+    fn arena_has_no_void_falls_under_main_floor() {
+        // Every column over the playable courtyard (excluding the recessed lava
+        // pit basin) must have a solid floor brush beneath it, so stepping off
+        // the stairs never drops into infinite void.
+        let arena = build_e1m1_arena();
+        // Sample a grid of points across the courtyard.
+        for x in [-280.0, -140.0, 0.0, 140.0, 280.0] {
+            for y in [-240.0, -40.0, 120.0, 280.0, 400.0] {
+                // Skip the recessed lava pit basin region (x < -152, y in [-208,-52]).
+                let in_lava_pit = x < -152.0 && y > -208.0 && y < -52.0;
+                if in_lava_pit {
+                    continue;
+                }
+                // A probe just under the floor level must hit a solid brush.
+                let probe = Aabb::new([x - 4.0, y - 4.0, -30.0], [x + 4.0, y + 4.0, 8.0]);
+                assert!(
+                    arena.brushes.iter().any(|b| probe.intersects(b.aabb)),
+                    "void fall at ({x}, {y}): no solid floor beneath"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn baked_arena_triangles_are_ccw_outward() {
+        // Strict regression: every triangle in the baked arena mesh must have
+        // dot(cross(v1-v0, v2-v0), v0.normal) > 0 (counter-clockwise seen from
+        // outside). Catches inside-out faces that back-face culling would drop.
+        let arena = build_e1m1_arena();
+        let mesh = bake_mesh(&arena.brushes, &arena.lights);
+        let mut checked = 0;
+        for tri in &mesh.triangles {
+            let v0 = &mesh.vertices[tri.a as usize];
+            let v1 = &mesh.vertices[tri.b as usize];
+            let v2 = &mesh.vertices[tri.c as usize];
+            let e1 = [
+                v1.pos[0] - v0.pos[0],
+                v1.pos[1] - v0.pos[1],
+                v1.pos[2] - v0.pos[2],
+            ];
+            let e2 = [
+                v2.pos[0] - v0.pos[0],
+                v2.pos[1] - v0.pos[1],
+                v2.pos[2] - v0.pos[2],
+            ];
+            let cross = [
+                e1[1] * e2[2] - e1[2] * e2[1],
+                e1[2] * e2[0] - e1[0] * e2[2],
+                e1[0] * e2[1] - e1[1] * e2[0],
+            ];
+            let dot = cross[0] * v0.normal[0] + cross[1] * v0.normal[1] + cross[2] * v0.normal[2];
+            assert!(dot > 0.0, "triangle {:?} is inside-out (dot={dot})", tri);
+            checked += 1;
+        }
+        assert!(checked > 100, "expected many triangles, checked {checked}");
     }
 }

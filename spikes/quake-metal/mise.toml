@@ -46,13 +46,14 @@ description = "Run the full test suite: Rust unit tests + Python integration tes
 depends = ["test-unit", "test-integration"]
 
 [tasks."render-demo"]
-description = "Render showcase Metal GPU frames: out/flythrough (45 ticks/frame) + out/combat (15 ticks/frame)"
+description = "Render showcase Metal GPU frames: out/flythrough (45 ticks/frame) + out/combat (15 ticks/frame) + out/panorama (4 viewpoints)"
 sources = ["Cargo.toml", "Cargo.lock", "src/**/*.rs", "src/shaders/*.wgsl"]
 depends = ["build"]
 run = """
-mkdir -p out/flythrough out/combat
+mkdir -p out/flythrough out/combat out/panorama
 cargo run --quiet -- --headless --scenario flythrough --render-out out/flythrough --frames 4 --ticks-per-frame 45
 cargo run --quiet -- --headless --scenario combat --render-out out/combat --frames 4 --ticks-per-frame 15
+cargo run --quiet -- --headless --scenario panorama --render-out out/panorama --frames 4 --ticks-per-frame 1
 """
 
 [tasks.lint]

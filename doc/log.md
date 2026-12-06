@@ -13,6 +13,11 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-06] progress | Phase 6 playability & geometry overhaul on Droid BYOK Quake-in-Metal spike (747 reqs, 54% ctx)
+
+- Addressed human playtest feedback in [`spikes/quake-metal/`](../spikes/quake-metal/) via `t6` (`Qwen4-35B-A3B (Splash)`, `q4m-byok-spike-quake-playability`): fixed inverted mouse look and strafe basis, wired macOS `CursorGrabMode::Locked` + `DeviceEvent::MouseMotion`, fixed 4/6 inside-out box faces in `FACE_AXES` and dynamic `push_box` winding (with strict every-triangle winding tests), switched projection to wgpu `[0, 1]` depth, rebuilt a watertight enclosed E1M1 courtyard with lava hazard and combat tuning, and added `--scenario panorama` (**7,410 LOC**, **114/114** tests pass: `95` Rust unit + `19` `pytest`, `0` clippy/fmt/ruff warnings).
+- Updated [doc/benchmarks/2026-12-06-droid-byok-spike-quake-metal.md](benchmarks/2026-12-06-droid-byok-spike-quake-metal.md) with Phase 6 and 6-phase cumulative Splash telemetry: **747** requests (**0** failures, **0** tool rejections), **99.91%** prefix reuse across **207.56M** prompt tokens (**99.96%** in Phase 6), **249.2 tok/s** decode (**256.4 tok/s** in Phase 6), **113.2 ms** p50 TTFT, **83.16 GB** peak / **65.95 GB** end RAM (`0 B` spill), and a verified **408,992-token SSD prefix-cache restore** on the second `--idle-release 10m` wake.
+
 ## [2026-12-06] progress | Validated ADR-0001 Splash daily driver on sustained 584-request Droid BYOK Quake-in-Metal spike
 
 - Supervised `Qwen4-35B-A3B (Splash) (High)` (`t6`) autonomously building a **6,659-LOC Rust + Metal 3D Quake FPS** in [`spikes/quake-metal/`](../spikes/quake-metal/) using the `build-system-comparison` recommended `mise` + `cargo` + `uv`/`pytest` stack (`q4m-byok-spike-quake`).
