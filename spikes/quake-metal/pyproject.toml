@@ -1,0 +1,20 @@
+[project]
+name = "quake-metal-tests"
+version = "0.1.0"
+description = "Headless verification tests for the quake-metal spike (PNG frame checks, CLI smoke tests)"
+requires-python = ">=3.10"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pillow>=10.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.uv]
+# Keep uv's cache and venv inside the spike directory
+cache-dir = ".uv-cache"

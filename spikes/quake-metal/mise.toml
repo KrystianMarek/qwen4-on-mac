@@ -1,0 +1,81 @@
+# quake-metal spike — build orchestration
+#
+# Per build-system-comparison (doc/overview.md): mise is the recommended
+# orchestrator (toolchain pinning + task DAG + mise mcp for agent UX),
+# driving cargo (Rust/Metal engine) and uv/pytest (Python verification).
+#
+# AX conventions (doc/considerations/ai-agent-ux-criteria.md):
+#   - every task has a `description` for structured discovery
+#   - `mise tasks --json` / `mise run introspect` for machine-readable catalog
+#   - tasks are non-interactive and bounded (no prompts, no watches)
+
+# Toolchain: uses the system Homebrew rustc/cargo (pinned via rust-version in
+# Cargo.toml). `mise install rust@1.100.1` currently fails on this machine
+# (core plugin download error), so we intentionally do not pin here — the
+# Cargo.toml `rust-version = "1.100"` gate keeps the build honest.
+
+[env]
+# Non-interactive, deterministic output for agent consumption
+MISE_YES = "1"
+
+[tasks.build]
+description = "Compile the quake-metal engine and library (cargo build)"
+sources = ["Cargo.toml", "Cargo.lock", "src/**/*.rs"]
+outputs = ["target/debug/quake-metal"]
+run = "cargo build"
+
+[tasks."build-release"]
+description = "Compile the quake-metal engine in release mode"
+sources = ["Cargo.toml", "Cargo.lock", "src/**/*.rs"]
+outputs = ["target/release/quake-metal"]
+run = "cargo build --release"
+
+[tasks."test-unit"]
+description = "Run Rust unit tests (cargo test --lib)"
+sources = ["Cargo.toml", "Cargo.lock", "src/**/*.rs"]
+run = "cargo test --lib"
+
+[tasks."test-integration"]
+description = "Run Python integration tests (uv run pytest): CLI smoke + PNG frame verification"
+sources = ["pyproject.toml", "uv.lock", "tests/**/*.py"]
+depends = ["build"]
+run = "uv run pytest -q"
+
+[tasks.test]
+description = "Run the full test suite: Rust unit tests + Python integration tests"
+depends = ["test-unit", "test-integration"]
+
+[tasks."render-demo"]
+description = "Render showcase Metal GPU frames: out/flythrough (45 ticks/frame) + out/combat (15 ticks/frame)"
+sources = ["Cargo.toml", "Cargo.lock", "src/**/*.rs", "src/shaders/*.wgsl"]
+depends = ["build"]
+run = """
+mkdir -p out/flythrough out/combat
+cargo run --quiet -- --headless --scenario flythrough --render-out out/flythrough --frames 4 --ticks-per-frame 45
+cargo run --quiet -- --headless --scenario combat --render-out out/combat --frames 4 --ticks-per-frame 15
+"""
+
+[tasks.lint]
+description = "Static checks: cargo check, cargo clippy (deny warnings), cargo fmt check"
+run = """
+cargo check --quiet
+cargo clippy --quiet --all-targets -- -D warnings
+cargo fmt --check
+"""
+
+[tasks.run]
+description = "Launch the interactive windowed demo (winit window + wgpu/Metal)"
+depends = ["build"]
+run = "cargo run"
+
+[tasks.clean]
+description = "Remove build outputs: target/, out/, .pytest_cache/, __pycache__/, .venv/"
+run = """
+rm -rf target out .pytest_cache
+find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+rm -rf .venv
+"""
+
+[tasks.introspect]
+description = "Emit machine-readable task catalog JSON for AI agents (mise tasks --json)"
+run = "mise tasks --json"

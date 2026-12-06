@@ -1,0 +1,38 @@
+[package]
+name = "quake-metal"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Spike: Quake-style 3D FPS engine on Metal (wgpu), headless-testable via PNG frame dumps"
+license = "MIT"
+publish = false
+
+[dependencies]
+# GPU rendering via WebGPU (Metal backend on macOS)
+wgpu = "31.0.1"
+# wgpu type re-exports needed for Device::poll (PollType) in headless readback
+wgpu-types = "31.0.1"
+# Windowing
+winit = "0.30.13"
+# Math (vectors, matrices, quaternions)
+glam = "0.34.3"
+# Zero-copy GPU buffer casting
+bytemuck = { version = "1.25.2", features = ["derive"] }
+# PNG encoding for headless frame dumps
+png = "0.18.1"
+# Block on async futures (device mapping, surface requests) without a full runtime
+pollster = "1.0.3"
+# Config/state serialization
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.156"
+# CLI flags
+clap = { version = "4.6.10", features = ["derive"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+# `glam` is reserved for the Phase 3 Metal renderer (math types) but unused
+# in Phase 2; silence the manifest unused-dependency warning until then.
+[lints.cargo]
+unused_dependencies = "allow"

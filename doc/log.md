@@ -13,6 +13,11 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-06] progress | Validated ADR-0001 Splash daily driver on sustained 584-request Droid BYOK Quake-in-Metal spike
+
+- Supervised `Qwen4-35B-A3B (Splash) (High)` (`t6`) autonomously building a **6,659-LOC Rust + Metal 3D Quake FPS** in [`spikes/quake-metal/`](../spikes/quake-metal/) using the `build-system-comparison` recommended `mise` + `cargo` + `uv`/`pytest` stack (`q4m-byok-spike-quake`).
+- Recorded full 5-phase Splash telemetry, `--idle-release 10m` wake behavior, failure modes, and supervisor interventions in [doc/benchmarks/2026-12-06-droid-byok-spike-quake-metal.md](benchmarks/2026-12-06-droid-byok-spike-quake-metal.md): **584** completed requests (**0** failures, **0** Splash tool-call rejections), **99.89%** prefix-cache reuse across **134.04M** prompt tokens, **248.0 tok/s** decode (**45.0%** DFlash2 acceptance), **113.1 ms** p50 TTFT, **82.91 GB** peak RAM (`0 B` KV spill) at **45%** context, and **98/98** passing tests (`82` Rust unit + `16` `pytest` integration, `0` clippy/fmt warnings).
+
 ## [2026-12-06] progress | Documented designated daily driver & validated full 1M (1,048,576) context window
 
 - Tested **`Splash 1.7.7 + DFlash2`** (`UD-Q6_K_XL`, `--max-context 1024K`) at **262,423**, **524,493**, and **1,006,095–1,006,108** real tokens ([doc/benchmarks/2026-12-06-splash-1m-max-context.md](benchmarks/2026-12-06-splash-1m-max-context.md)): **4/4** multi-needle retrieval at every tier, cold prefill `3,889 -> 3,139 -> 2,317 tok/s`, cached TTFT `0.054 -> 0.101 -> 0.155 s`, sustained 1M decode **`140.1 tok/s`**, peak unified RAM `100.8 GB` with **`0 B` SSD spill**.
