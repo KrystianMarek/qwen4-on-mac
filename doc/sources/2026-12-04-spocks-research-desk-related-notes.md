@@ -1,6 +1,6 @@
 # Related Research Notes from Spock's Research Desk (2026-12-04 snapshot)
 
-Captured from `/Users/krystian/Development/spocks-research-desk/topics/` on 2026-12-05 as background context for `qwen4-on-mac`. The primary baseline document is [2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md).
+Captured from the sibling `spocks-research-desk` repo's `topics/` directory on 2026-12-05 as background context for `qwen4-on-mac`. The primary baseline document is [2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md](2026-12-04-spocks-research-desk-self-hosting-llms-on-mac.md).
 
 ## Related Topics Reviewed
 

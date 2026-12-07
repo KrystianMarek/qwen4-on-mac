@@ -6,7 +6,7 @@ First empirical verification of **`mlx-community/Qwen4-35B-A3B-oQ6e-mtp`** (48.7
 
 - **Hardware:** MacBook Pro (`Mac17,6`), Apple M5 Max (18 CPU / 40 GPU cores, 128 GB unified memory, ~614 GB/s)
 - **OS:** macOS 27.2.1 (default Apple Metal working-set cap 107.5 GB; `iogpu.wired_limit_mb` unset)
-- **Checkpoint:** `/Users/krystian/.omlx/models/Qwen4-35B-A3B-oQ6e-mtp` (`mlx-community/Qwen4-35B-A3B-oQ6e-mtp`)
+- **Checkpoint:** `~/.omlx/models/Qwen4-35B-A3B-oQ6e-mtp` (`mlx-community/Qwen4-35B-A3B-oQ6e-mtp`)
 - **Harness:** [`bench/smoke-test.py`](../../bench/smoke-test.py) + [`bench/openai-bench.py`](../../bench/openai-bench.py) (1,024-target / ~1,748 real code prompt tokens, 128 output tokens, non-thinking sampling `temperature=0.7, top_p=0.8, top_k=20`, no `presence_penalty`)
 - **Isolation:** One engine active at a time; isolated server state in `/tmp/` (user `~/.omlx/settings.json` untouched)
 

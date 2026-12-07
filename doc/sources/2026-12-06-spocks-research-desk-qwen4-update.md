@@ -1,8 +1,8 @@
 # Spock's Research Desk — Qwen4-on-Mac Update (2026-12-05 to 2026-12-06)
 
-Captured read-only from `/Users/krystian/Development/spocks-research-desk` commits `5fc08c5d` (2026-12-06 00:09 CET) and `32e2b3df` (2026-12-06 12:09 CET), cross-checked against our existing `qwen4-on-mac` research and plans.
+Captured read-only from the sibling `spocks-research-desk` repo at commits `5fc08c5d` (2026-12-06 00:09 CET) and `32e2b3df` (2026-12-06 12:09 CET), cross-checked against our existing `qwen4-on-mac` research and plans.
 
-> Provenance: summarized from `spocks-research-desk/inbox/x-bookmarks/2026-12-05.md`, `inbox/x-bookmarks/2026-12-06.md`, `topics/self-hosting-llms-on-mac/README.md`, `topics/looped-transformers/README.md`, and `topics/harness-engineering/README.md`.
+> Provenance: summarized from that repo's `inbox/x-bookmarks/2026-12-05.md`, `inbox/x-bookmarks/2026-12-06.md`, `topics/self-hosting-llms-on-mac/README.md`, `topics/looped-transformers/README.md`, and `topics/harness-engineering/README.md`.
 
 ## 1. Splash 1.7.7 + DFlash2 vs oMLX 0.8.5 on M5 Pro 64 GB (`mostly true`)
 

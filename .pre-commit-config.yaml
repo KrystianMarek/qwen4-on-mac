@@ -1,4 +1,16 @@
 repos:
+  - repo: local
+    hooks:
+      # This repo is publishable (GitHub): never commit machine-specific
+      # absolute user paths. Use repo-relative paths in-repo and home-relative
+      # (tilde-slash) paths for anything outside the repo. See
+      # scripts/check-abs-paths.py for the exact blocked patterns.
+      - id: check-abs-paths
+        name: check for leaked absolute filesystem paths
+        entry: python3 scripts/check-abs-paths.py
+        language: system
+        pass_filenames: false
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:

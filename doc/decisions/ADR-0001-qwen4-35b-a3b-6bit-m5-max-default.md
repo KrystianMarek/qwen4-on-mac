@@ -32,8 +32,8 @@ Because all four 6-bit configurations (`unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL` a
    ```bash
    splash serve \
      --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL \
-     --model-dir /Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL \
-     --draft-model /Users/krystian/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2 \
+     --model-dir ~/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL \
+     --draft-model ~/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2 \
      --language-only \
      --offline \
      --host 127.0.0.1 \

@@ -33,6 +33,7 @@ To validate the daily driver beyond synthetic benchmarks, `Qwen4-35B-A3B` autono
 ```text
 bench/            # Reproducible benchmark & evaluation scripts (starting with openai-bench.py)
 doc/              # Development-focused LLM Wiki (overview, goals, status, sources, benchmarks, ADRs)
+scripts/          # Repository guardrails and maintenance scripts (e.g. check-abs-paths.py)
 spikes/           # Real-world agentic coding spikes (quake-metal: Rust + Metal 3D FPS built by Qwen4)
 AGENTS.md         # Canonical agent instructions and workflow conventions (CLAUDE.md -> AGENTS.md)
 ```

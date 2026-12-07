@@ -32,7 +32,7 @@ The accepted [ADR-0001](../decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.
 Prior benchmarks ([6-bit quality eval](2026-12-06-6bit-quality-eval.md) and [1M max-context test](2026-12-06-splash-1m-max-context.md)) measured Splash via raw HTTP scripts. This exercise validated the real **Droid BYOK** daily-driver loop under sustained multi-turn software engineering and playtest-driven iteration:
 
 1. **Strict division of labor:** `t6` (`Qwen4-35B-A3B`) authored 100% of the spike code, build configuration, WGSL shaders, bitmap font, menus, unit tests, and `pytest` integration tests inside `spikes/quake-metal/`. `t5` acted strictly as orchestrator, telemetry collector (`GET http://127.0.0.1:8000/status` before and after every phase), visual reviewer of rendered PNGs, and diagnostician when Qwen stalled or could not see rendered output / playtest interactively.
-2. **Build system requirement:** Qwen inspected `/Users/krystian/Development/build-system-comparison/doc/overview.md` and adopted the recommended default stack: **`mise`** (`mise.toml` with task descriptions, `mise tasks --json` AX discovery, and incremental source caching) orchestrating **`cargo`** and **`uv run pytest`**.
+2. **Build system requirement:** Qwen inspected a sibling build-system research repo and adopted its recommended default stack: **`mise`** (toolchain pinning + a monorepo task DAG with per-task descriptions, `mise tasks --json` machine-readable AX discovery, incremental source caching, and a security-hardened `mise mcp` server) orchestrating **`cargo`** and **`uv run pytest`**. The research concluded that no single lightweight tool dominates every build layer, so the recommended pattern is to compose two clean layers — `mise` as the orchestrator over native compilers (`cargo`, `go`, Meson/Ninja) plus `pytest` for integration tests — unless Bazel-scale hermeticity is required.
 3. **Seven-phase assignment:**
    - **Phase 1:** Read `build-system-comparison`, scaffold `spikes/quake-metal/` (`mise.toml`, `Cargo.toml`, `pyproject.toml`, `.gitignore`, CLI skeleton, smoke `pytest`), verify `mise tasks --json`, `mise run build`, and `mise run test`.
    - **Phase 2:** Implement core Quake simulation modules (`bsp.rs` v29 parser, `textures.rs` procedural 64×64 RGBA atlas, `map.rs` E1M1-inspired arena + raycasting + baked lighting, `physics.rs` Quake `PM_Friction`/`PM_Accelerate`/`PM_AirAccelerate`/step-up/AABB slide, `game.rs` weapons/rockets/enemies/JSON snapshots) + unit tests.
@@ -96,7 +96,7 @@ Exact deltas computed from consecutive `/status` snapshots (`00-baseline.json` t
 
 ## Build System (`mise`) Evaluation
 
-Per `/Users/krystian/Development/build-system-comparison/doc/overview.md`, Qwen implemented **`mise`** orchestrating **`cargo`** and **`uv run pytest`**:
+Per the sibling build-system research's recommended default stack (see Objective §2), Qwen implemented **`mise`** orchestrating **`cargo`** and **`uv run pytest`**:
 
 - **AX discovery:** `mise tasks --json` returns all **10** tasks (`build`, `build-release`, `clean`, `introspect`, `lint`, `render-demo`, `run`, `test`, `test-integration`, `test-unit`), each with a concise description, explicit `sources`/`outputs`, and non-interactive defaults.
 - **Incremental caching & latency:** Warm no-op `mise run test` skips up-to-date tasks in milliseconds; full forced rebuild + 119 Rust unit tests + 22 headless Metal `pytest` integration tests completes in **5.61 s**.

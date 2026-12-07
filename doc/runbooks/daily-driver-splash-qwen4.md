@@ -19,8 +19,8 @@ Use this configuration as the default local OpenAI-compatible backend (`http://1
 ## Prerequisites
 
 - **Engine:** `splash` (`1.7.7+`, installed via Homebrew / `which splash`)
-- **Target weights (52.2 GB, 2 shards):** `/Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL`
-- **DFlash2 draft model (754 MB):** `/Users/krystian/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2`
+- **Target weights (52.2 GB, 2 shards):** `~/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL`
+- **DFlash2 draft model (754 MB):** `~/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2`
 - **Power / environment:** AC power recommended for sustained 100k+ prefill; no other local LLM server holding GPU memory simultaneously
 
 ## Procedure
@@ -30,8 +30,8 @@ Use this configuration as the default local OpenAI-compatible backend (`http://1
 ```bash
 splash serve \
   --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL \
-  --model-dir /Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL \
-  --draft-model /Users/krystian/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2 \
+  --model-dir ~/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL \
+  --draft-model ~/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2 \
   --served-model-name qwen4 \
   --language-only \
   --offline \
@@ -114,13 +114,15 @@ Splash ships a native SwiftUI macOS app (`Splash.dmg`, macOS 26.4+, Apple M3+) t
 1. **Install:** Download [`Splash.dmg`](https://github.com/incoai/splash/releases/latest/download/Splash.dmg) from the latest GitHub release and drag `Splash.app` into `/Applications`.
 2. **Menu Bar widget:** Even after closing the main window, Splash stays in the macOS menu bar with a live serving indicator and popover to **Start, Stop, or Switch models**, monitor warmup/sleep/recovery, and copy the API URL.
 3. **Configure the designated local 6-bit model (zero re-download):**
-   - `Splash.app` only auto-detects Hub-cached models unless a local folder is registered under `ai.inco.splash` (`localModels` + `localModelFiles`). Quit `Splash.app` first, then either add them in the UI (**Server** screen → **Add Local Model** → `/Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL`, attach draft `/Users/krystian/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2`) or apply the exact ADR-0001 config in one command:
+   - `Splash.app` only auto-detects Hub-cached models unless a local folder is registered under `ai.inco.splash` (`localModels` + `localModelFiles`). Quit `Splash.app` first, then either add them in the UI (**Server** screen → **Add Local Model** → `~/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL`, attach draft `~/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2`) or apply the exact ADR-0001 config in one command:
 
      ```bash
      python3 - <<'PY'
-     import plistlib, subprocess
-     MODEL = "/Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL"
-     DRAFT = "/Users/krystian/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2"
+     import os, plistlib, subprocess
+     # Home-relative paths (portable, no hardcoded username); expanduser()
+     # resolves ~ to the current user's home at runtime for the plist.
+     MODEL = os.path.expanduser("~/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL")
+     DRAFT = os.path.expanduser("~/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2")
      prefs = plistlib.loads(subprocess.check_output(["defaults", "export", "ai.inco.splash", "-"]))
      prefs["localModels"] = [MODEL]
      prefs["model"] = MODEL
@@ -185,9 +187,9 @@ For hands-free auto-start at login (using `--idle-release 10m` so RAM is freed w
     <string>--model</string>
     <string>unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL</string>
     <string>--model-dir</string>
-    <string>/Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL</string>
+    <string>~/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL</string>
     <string>--draft-model</string>
-    <string>/Users/krystian/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2</string>
+    <string>~/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2</string>
     <string>--served-model-name</string>
     <string>qwen4</string>
     <string>--language-only</string>
@@ -255,7 +257,7 @@ Stop Splash with `Ctrl+C` (drains active requests cleanly for up to 5 s). Two sp
 
    ```bash
    mlx-serve \
-     --model /Users/krystian/.omlx/models/Qwen4-35B-A3B-oQ6e-mtp \
+     --model ~/.omlx/models/Qwen4-35B-A3B-oQ6e-mtp \
      --serve --host 127.0.0.1 --port 8000 \
      --mtp --ple-gpu --no-pld --prefix-cache-mem 8GB --max-concurrent 8 --warmup-full
    ```
@@ -264,7 +266,7 @@ Stop Splash with `Ctrl+C` (drains active requests cleanly for up to 5 s). Two sp
 
    ```bash
    llama-server \
-     -m /Users/krystian/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf \
+     -m ~/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL/Qwen4-35B-A3B-UD-Q6_K_XL-00001-of-00002.gguf \
      --host 127.0.0.1 --port 8000 -ngl 999 -fa on -c 163840 -b 2048 -ub 2048 -np 1 \
      --jinja --spec-type draft-mtp --spec-draft-n-max 2
    ```
