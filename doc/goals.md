@@ -11,12 +11,20 @@ change in [log.md](log.md).
 
 ## Current cycle (short horizon)
 
-Epic: `q4m-baseline` — *Find Qwen4-35B-A3B Tok/s vs quality sweet spot on M5 Max 128 GB*
+Epic: `q4m-frontier-cycle2` — *TensorFold sub-6-bit + abliterated Qwen4 quants frontier (after weight threat-screening)*
 
-- [ ] `q4m-baseline-engines` — Install and smoke-test shortlisted Tier 1 engines (`oMLX`, `mlx-serve`, `Splash`, `TensorFold`, `llama.cpp`; Ollama dropped) with Qwen4-35B-A3B checkpoints.
-- [ ] `q4m-baseline-speed` — Run standardized Tok/s benchmark sweep (`bench/openai-bench.py`) across all five shortlisted engines, quants, prompt types (code/prose), context lengths (1k–131k), cache reuse, and concurrency.
-- [ ] `q4m-baseline-quality` — Design and run a repeatable quality evaluation suite (greedy spec-decoding equivalence, tool calling, coding-agent reasoning termination, coding tasks, quant fidelity) on the top candidates.
-- [ ] `q4m-baseline-pareto` — Synthesize speed + quality results into a Pareto frontier and record the default daily-driver setup as an ADR in [decisions/](decisions/README.md).
+- [ ] `q4m-frontier-screen` — Research and build weight threat-screening methodology (format/container checks, weight-diff vs. stock, Microsoft-style behavioral trigger scan, runtime guardrails) — **prerequisite gate** before any abliterated quant is served. See [research note](sources/2026-12-07-abliterated-weight-threat-screening-research.md).
+- [ ] `q4m-frontier-tf` — Benchmark TensorFold `1.3.10` TFQ sub-6-bit packs (`TFQ-Ultra-4.50bpw`, `TFQ-4.60`, `TFQ-4.05`) on Qwen4-35B-A3B Metal vs. the ADR-0001 baseline.
+- [ ] `q4m-frontier-abliterated` — Evaluate abliterated Qwen4-35B-A3B quants for coding-agent usability (blocked by `q4m-frontier-screen`).
+- Constraint: **no model autostart** on this system (manual `Splash.app` / CLI start only).
+
+### Achieved (previous cycle)
+
+Epic: `q4m-baseline` — *Find Qwen4-35B-A3B Tok/s vs quality sweet spot on M5 Max 128 GB* (closed 2026-12-07; ADR-0001 accepted)
+
+- [x] `q4m-baseline-engines`, `q4m-baseline-speed`, `q4m-baseline-quality`, `q4m-baseline-pareto` — all complete; [ADR-0001](decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md) accepted (`Splash 1.7.7 + DFlash2` on `UD-Q6_K_XL`).
+- [x] `q4m-daily-driver-maxctx` — daily-driver runbook + 1M-context validation.
+- [x] `q4m-byok-spike-quake` (+ playability, phase7) — 973-request sustained Droid BYOK spike, 0 failures; quake-metal spike concluded, remediation skipped by user decision.
 
 ## Achieved
 

@@ -23,12 +23,16 @@ _Last updated: 2026-12-07_
 
 ## Blocked / waiting
 
-- `q4m-sub6bit-tensorfold` is parked (P3 optional follow-up if sub-6-bit evaluation or future >=6-bit TensorFold Metal builds are desired).
+- `q4m-frontier-abliterated` is blocked by `q4m-frontier-screen` (weight threat-screening methodology must exist before any abliterated quant is downloaded or served — see [research note](sources/2026-12-07-abliterated-weight-threat-screening-research.md)).
+- `q4m-frontier-cycle2` epic children: `q4m-frontier-screen` (research, unblocked), `q4m-frontier-tf` (TensorFold TFQ sub-6-bit, unblocked), `q4m-frontier-abliterated` (blocked), plus legacy `q4m-sub6bit-tensorfold` folded in.
 
-## Next up
+## Next up (Cycle 2 frontier — decided 2026-12-07)
 
-1. Use the accepted [ADR-0001](decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md) setup (`Splash 1.7.7 + DFlash2` on `UD-Q6_K_XL`) in real daily coding-agent workflows (e.g., Claude Code / OpenCode / Codex).
-2. Optional follow-ups: test `oQ8e-mtp` (8-bit, 62 GB) vs 6-bit `UD-Q6_K_XL`, re-test `mlx-serve` / `oMLX` once DFlash2 support lands for `qwen4_exp`, or unpark `q4m-sub6bit-tensorfold`.
+1. **`q4m-frontier-screen`** — weight threat-screening research & tooling (prerequisite gate for abliterated quants; sources already gathered in [research note](sources/2026-12-07-abliterated-weight-threat-screening-research.md): ProjectDiscovery abliterated-backdoor PoC, Microsoft AIRT forward-pass-only scanner, HF pickle scanning).
+2. **`q4m-frontier-tf`** — benchmark TensorFold `1.3.10` TFQ packs on Qwen4-35B-A3B Metal (`TFQ-Ultra-4.50bpw` 63 GiB flagship, `TFQ-4.60` 44.4 GB, `TFQ-4.05` 42.2 GB) vs. ADR-0001 baseline; can run independently of screening.
+3. **`q4m-frontier-abliterated`** — evaluate abliterated Qwen4-35B-A3B quants (candidates in [HF catalog](sources/2026-12-06-hf-qwen4-mac-builds-catalog.md) §2) *only after* screening passes.
+4. **No model autostart:** the model is started manually (`Splash.app` menu bar or CLI); the `launchd` LaunchAgent option in the [daily-driver runbook](runbooks/daily-driver-splash-qwen4.md) is **not** adopted on this system.
+5. Deferred/optional: `oQ8e-mtp` (8-bit) vs 6-bit; re-test `mlx-serve`/`oMLX` once DFlash2 support lands for `qwen4_exp`; quake-metal spike remediation (user decided 2026-12-07 to skip — spike concluded).
 
 ## Related
 

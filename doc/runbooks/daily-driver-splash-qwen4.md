@@ -171,6 +171,8 @@ Whenever `splash serve` is running (without `--no-webui`), open **`http://127.0.
 
 ### Option D — Headless Background Service (`launchd` LaunchAgent)
 
+> **Not adopted on this system (user decision 2026-12-07):** the model must **not** autostart. Start it manually via `Splash.app` (Option A) or the CLI (Option C). The plist below is kept for reference only; do not install it as a LaunchAgent.
+
 For hands-free auto-start at login (using `--idle-release 10m` so RAM is freed whenever idle and wakes in ~4 s on demand), save `~/Library/LaunchAgents/com.local.splash-qwen4.plist`:
 
 ```xml

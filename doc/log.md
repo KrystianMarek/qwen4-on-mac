@@ -13,6 +13,13 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-07] decision | Cycle 2 frontier: TensorFold sub-6-bit + abliterated quants (gated on weight threat-screening); no autostart
+
+- Closed epic `q4m-baseline` (Cycle 1 complete: ADR-0001 accepted, 1M context validated, 973-request Droid BYOK quake spike passed with 0 failures). User decision: **quake-metal spike concluded — skip its remediation** (5 CodeGraph bugs, 3 cycles, 838 LOC dead code left as-is).
+- Opened epic `q4m-frontier-cycle2` with children: `q4m-frontier-screen` (weight threat-screening research — **prerequisite gate**), `q4m-frontier-tf` (TensorFold `1.3.10` TFQ sub-6-bit packs: `TFQ-Ultra-4.50bpw` 63 GiB, `TFQ-4.60`, `TFQ-4.05` on Metal), `q4m-frontier-abliterated` (blocked by screening; candidates in [HF catalog](sources/2026-12-06-hf-qwen4-mac-builds-catalog.md) §2). Legacy `q4m-sub6bit-tensorfold` folded in.
+- Recorded user constraint: **no model autostart on this system** — manual `Splash.app`/CLI start only; `launchd` LaunchAgent option in the daily-driver runbook is not adopted.
+- Fetched primary sources for the screening prerequisite ([research note](sources/2026-12-07-abliterated-weight-threat-screening-research.md)): ProjectDiscovery's trigger-activated abliterated-backdoor PoC (1% poison → 75–98% fire rate, backdoor in later MLP layers, remote-payload pointer), Microsoft AIRT's forward-pass-only scanner (double-triangle attention hijack, entropy collapse, poisoning-data leakage, fuzzy triggers), Red Hat/CSA/JFrog/ReversingLabs/HiddenLayer supply-chain findings, and HF pickle-scanning docs. Proposed 4-layer pipeline: format/container checks → provenance & weight-diff vs. stock → behavioral trigger scan → runtime guardrails (sandbox + deny-by-default egress).
+
 ## [2026-12-07] ingest | CodeGraph architectural audit & Qwen4 guidance conclusions for quake-metal spike
 
 - Indexed [`spikes/quake-metal/`](../spikes/quake-metal/) with **CodeGraph** (`15` files, `509` nodes, `1,811` edges) and documented the full audit and prompting/guidance conclusions in [doc/benchmarks/2026-12-06-droid-byok-spike-quake-metal.md](benchmarks/2026-12-06-droid-byok-spike-quake-metal.md).

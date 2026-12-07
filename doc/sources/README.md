@@ -27,6 +27,7 @@ See [AGENTS.md → Project as an LLM Wiki](../../AGENTS.md#project-as-an-llm-wik
 
 | Document | Source | Date | Ingested? |
 |----------|--------|------|-----------|
+| [2026-12-07-abliterated-weight-threat-screening-research.md](2026-12-07-abliterated-weight-threat-screening-research.md) | Weight threat-screening research for abliterated Qwen4 quants (ProjectDiscovery PoC, Microsoft AIRT scanner, 4-layer pipeline) — `q4m-frontier-screen` prerequisite | 2026-12-07 | Yes |
 | [2026-12-06-hf-qwen4-mac-builds-catalog.md](2026-12-06-hf-qwen4-mac-builds-catalog.md) | Live Hugging Face Hub API catalog of Mac-runnable 4-bit & 6-bit Qwen4-35B-A3B builds (stock & abliterated/uncensored) | 2026-12-06 | Yes |
 | [2026-12-06-spocks-research-desk-qwen4-update.md](2026-12-06-spocks-research-desk-qwen4-update.md) | `spocks-research-desk` commits `5fc08c5d` & `32e2b3df` (Splash vs oMLX, nanoattention, Osaurus JANG, Harness Leaderboard, Looped Qwen4) | 2026-12-06 | Yes |
 | [2026-12-06-web-macos-runners-landscape.md](2026-12-06-web-macos-runners-landscape.md) | Primary-source web cross-check (GitHub releases/PRs, HF cards, M5 Max benchmarks) | 2026-12-06 | Yes |
