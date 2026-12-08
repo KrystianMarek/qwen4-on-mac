@@ -4,7 +4,7 @@ Current progress snapshot — the narrative complement to `bd status`. Refresh o
 any status change and during each [wiki-lint](runbooks/wiki-lint.md) pass. For
 the live work queue, run `bd ready` and `bd status`.
 
-_Last updated: 2026-12-07_
+_Last updated: 2026-12-08_
 
 ## In progress
 
@@ -23,16 +23,18 @@ _Last updated: 2026-12-07_
 
 ## Blocked / waiting
 
-- `q4m-frontier-abliterated` is blocked by `q4m-frontier-screen` (weight threat-screening methodology must exist before any abliterated quant is downloaded or served — see [research note](sources/2026-12-07-abliterated-weight-threat-screening-research.md)).
-- `q4m-frontier-cycle2` epic children: `q4m-frontier-screen` (research, unblocked), `q4m-frontier-tf` (TensorFold TFQ sub-6-bit, unblocked), `q4m-frontier-abliterated` (blocked), plus legacy `q4m-sub6bit-tensorfold` folded in.
+- `q4m-frontier-weight-diff` is blocked by `q4m-frontier-screen` (Gate 1 CLI scanners must be operational first).
+- `q4m-frontier-abliterated` is blocked by both `q4m-frontier-screen` and `q4m-frontier-weight-diff` (no third-party abliterated quant is downloaded/served until both gates pass — see [research note](sources/2026-12-07-abliterated-weight-threat-screening-research.md)).
+- `q4m-sub6bit-tensorfold` closed as superseded by `q4m-frontier-tf`.
 
-## Next up (Cycle 2 frontier — decided 2026-12-07)
+## Next up (Cycle 2 frontier — `q4m-frontier-cycle2`)
 
-1. **`q4m-frontier-screen`** — weight threat-screening research & tooling (prerequisite gate for abliterated quants; sources already gathered in [research note](sources/2026-12-07-abliterated-weight-threat-screening-research.md): ProjectDiscovery abliterated-backdoor PoC, Microsoft AIRT forward-pass-only scanner, HF pickle scanning).
-2. **`q4m-frontier-tf`** — benchmark TensorFold `1.3.10` TFQ packs on Qwen4-35B-A3B Metal (`TFQ-Ultra-4.50bpw` 63 GiB flagship, `TFQ-4.60` 44.4 GB, `TFQ-4.05` 42.2 GB) vs. ADR-0001 baseline; can run independently of screening.
-3. **`q4m-frontier-abliterated`** — evaluate abliterated Qwen4-35B-A3B quants (candidates in [HF catalog](sources/2026-12-06-hf-qwen4-mac-builds-catalog.md) §2) *only after* screening passes.
-4. **No model autostart:** the model is started manually (`Splash.app` menu bar or CLI); the `launchd` LaunchAgent option in the [daily-driver runbook](runbooks/daily-driver-splash-qwen4.md) is **not** adopted on this system.
-5. Deferred/optional: `oQ8e-mtp` (8-bit) vs 6-bit; re-test `mlx-serve`/`oMLX` once DFlash2 support lands for `qwen4_exp`; quake-metal spike remediation (user decided 2026-12-07 to skip — spike concluded).
+1. **`q4m-frontier-screen` (P1, Ready — Track A Gate 1):** Install `gguf-radar` (`0.1.9`) + `modelaudit` (`0.2.59`) via `uv tool`, baseline-scan cached `UD-Q6_K_XL` and `oQ6e-mtp`, remote-prescan shortlisted abliterated HF repos without downloading 50 GB, and write `doc/runbooks/model-screening.md`.
+2. **`q4m-frontier-weight-diff` (P2, Blocked by Gate 1 — Track A Gate 2):** Build `bench/weight-diff-audit.py` (per-tensor delta norms, Microsoft Nov 2026 row-outlier Z-scores, `arXiv:2612.02704` SVD projection residual vs. stock base) + assess DIY local abliteration (`heretic` / `mlx-heretic`) as a zero-supply-chain-risk alternative.
+3. **`q4m-frontier-abliterated` (P2, Blocked by Gates 1 & 2 — Track A Eval):** Evaluate screened (or DIY-abliterated) `Qwen4-35B-A3B` builds under runtime containment (`bench/quality-eval.py`, `garak`/refusal probes, speed/RAM vs. ADR-0001).
+4. **`q4m-frontier-tf` (P2, Ready — Track B, independent):** Run `modelaudit` check and benchmark TensorFold `1.3.10` TFQ sub-6-bit packs (`TFQ-4.60` 44.4 GB and/or `TFQ-Ultra-4.50bpw` 63 GiB) on Metal vs. ADR-0001 (`bench/smoke-test.py`, `bench/openai-bench.py` without `presence_penalty`, `macmon`, `bench/quality-eval.py`).
+5. **No model autostart:** the model is started manually (`Splash.app` menu bar or CLI); the `launchd` LaunchAgent option in the [daily-driver runbook](runbooks/daily-driver-splash-qwen4.md) is **not** adopted on this system.
+6. Deferred/optional: `oQ8e-mtp` (8-bit) vs 6-bit; re-test `mlx-serve`/`oMLX` once DFlash2 support lands for `qwen4_exp`; quake-metal spike remediation (concluded & skipped per user decision).
 
 ## Related
 
