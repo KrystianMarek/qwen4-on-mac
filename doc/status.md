@@ -4,7 +4,7 @@ Current progress snapshot — the narrative complement to `bd status`. Refresh o
 any status change and during each [wiki-lint](runbooks/wiki-lint.md) pass. For
 the live work queue, run `bd ready` and `bd status`.
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-10_
 
 ## In progress
 
@@ -34,7 +34,8 @@ _Last updated: 2026-12-08_
 3. **`q4m-frontier-abliterated` (P2, Blocked by Gates 1 & 2 — Track A Eval):** Evaluate screened (or DIY-abliterated) `Qwen4-35B-A3B` builds under runtime containment (`bench/quality-eval.py`, `garak`/refusal probes, speed/RAM vs. ADR-0001).
 4. **`q4m-frontier-tf` (P2, Ready — Track B, independent):** Run `modelaudit` check and benchmark TensorFold `1.3.10` TFQ sub-6-bit packs (`TFQ-4.60` 44.4 GB and/or `TFQ-Ultra-4.50bpw` 63 GiB) on Metal vs. ADR-0001 (`bench/smoke-test.py`, `bench/openai-bench.py` without `presence_penalty`, `macmon`, `bench/quality-eval.py`).
 5. **No model autostart:** the model is started manually (`Splash.app` menu bar or CLI); the `launchd` LaunchAgent option in the [daily-driver runbook](runbooks/daily-driver-splash-qwen4.md) is **not** adopted on this system.
-6. Deferred/optional: `oQ8e-mtp` (8-bit) vs 6-bit; re-test `mlx-serve`/`oMLX` once DFlash2 support lands for `qwen4_exp`; quake-metal spike remediation (concluded & skipped per user decision).
+6. **`q4m-eval-8bit` (Planning — [plan](plans/2026-12-10-8bit-cloudroom-gguf-eval.md)):** 8-bit `davidondrej/Qwen4-35B-A3B-Cloudroom-GGUF` evaluation on Splash (`1.8.0`) + TensorFold (`1.4.2`) compatibility check & `llama.cpp` oracle, gated on `q4m-frontier-screen` (`q4m-eval-8bit-preflight` -> `engines` -> `bench` -> `verdict`).
+7. Deferred/optional: stock `oQ8e-mtp` (8-bit) vs 6-bit; re-test `mlx-serve`/`oMLX` once DFlash2 support lands for `qwen4_exp`; quake-metal spike remediation (concluded & skipped per user decision).
 
 ## Related
 

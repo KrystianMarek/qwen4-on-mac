@@ -13,6 +13,13 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-10] progress | Problem-space analysis & plan for 8-bit Cloudroom GGUF evaluation (`q4m-eval-8bit`)
+
+- Researched [`davidondrej/Qwen4-35B-A3B-Cloudroom-GGUF`](https://huggingface.co/davidondrej/Qwen4-35B-A3B-Cloudroom-GGUF) (`8bit`: single-file 49.42 GiB, `FP16` trunk with rank-32 distillation LoRA + `Q8_0` MoE + `Q5_0` PLE, stripped MTP layer, Heretic-abliterated) and verified engine compatibility against source code.
+- Confirmed **Splash** (`1.7.7` installed, `1.8.0` released 2026-12-09 with +16.5% Qwen4 agent decode & Inco DFlash2) natively supports `Q8_0`, `F16`, and `Q5_0` PLE in `QuantFormat.h`, with one pre-flight header risk (`GgufImage.cpp:88` `routerType()` rejects `kF16` on MoE routers).
+- Confirmed **TensorFold** (both installed `1.3.10` and latest `v1.4.2`) hard-refuses `.gguf` files (`zig/src/server/gguf_refusal.zig`) and has no `qwen4` GGUF loader; native Metal Qwen4 requires MLX affine, TFQ, or EXL3 safetensors.
+- Saved implementation plan in [doc/plans/2026-12-10-8bit-cloudroom-gguf-eval.md](plans/2026-12-10-8bit-cloudroom-gguf-eval.md) and created `bd` epic `q4m-eval-8bit` with 4 gated tasks linked to `q4m-frontier-screen`.
+
 ## [2026-12-07] decision | Cycle 2 frontier: TensorFold sub-6-bit + abliterated quants (gated on weight threat-screening); no autostart
 
 - Closed epic `q4m-baseline` (Cycle 1 complete: ADR-0001 accepted, 1M context validated, 973-request Droid BYOK quake spike passed with 0 failures). User decision: **quake-metal spike concluded — skip its remediation** (5 CodeGraph bugs, 3 cycles, 838 LOC dead code left as-is).

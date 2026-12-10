@@ -13,6 +13,7 @@ This directory contains implementation plans, feature roadmaps, and design docum
 
 | Plan | Description | Status | Date |
 |------|-------------|--------|------|
+| [2026-12-10-8bit-cloudroom-gguf-eval.md](2026-12-10-8bit-cloudroom-gguf-eval.md) | 8-bit `Qwen4-35B-A3B-Cloudroom-GGUF` evaluation on Splash (+ TensorFold compatibility & `llama.cpp` oracle), gated on screening (`q4m-eval-8bit`) | Planning | 2026-12-10 |
 | [2026-12-06-6bit-quality-eval.md](2026-12-06-6bit-quality-eval.md) | 6-bit quality, speculative equivalence, coding-agent termination, and 32k/128k retrieval evaluation (`q4m-baseline-quality`) | Complete | 2026-12-06 |
 
 Status vocabulary: `Planning` → `Approved` → `Active` → `Complete` / `Superseded` / `Parked` / `Disabled`.

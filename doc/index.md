@@ -47,6 +47,7 @@ Status: ✅ live · 🚧 stub / planned
 | Page / Area | Summary |
 |---|---|
 | [plans/](plans/README.md) | Implementation plans and task tracking |
+| [plans/2026-12-10-8bit-cloudroom-gguf-eval.md](plans/2026-12-10-8bit-cloudroom-gguf-eval.md) | Implementation plan for 8-bit `Cloudroom-8bit` GGUF evaluation on Splash & TensorFold compatibility (`q4m-eval-8bit`) |
 | [plans/2026-12-06-6bit-quality-eval.md](plans/2026-12-06-6bit-quality-eval.md) | Implementation plan for 6-bit quality & coding-agent evaluation (`q4m-baseline-quality`) |
 | [runbooks/](runbooks/README.md) | Operational procedures (incl. [wiki-lint](runbooks/wiki-lint.md)) |
 | [runbooks/daily-driver-splash-qwen4.md](runbooks/daily-driver-splash-qwen4.md) | Designated daily-driver runbook (`Splash 1.7.7 + DFlash2`, `UD-Q6_K_XL`, full 1M context) |
