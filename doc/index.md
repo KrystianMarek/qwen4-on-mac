@@ -21,6 +21,7 @@ Status: ✅ live · 🚧 stub / planned
 | Page / Area | Summary |
 |---|---|
 | [sources/](sources/README.md) | Requirements, transcripts, external references, research notes |
+| [sources/2026-12-10-model-screening-cli-tooling.md](sources/2026-12-10-model-screening-cli-tooling.md) | 2026-12-10 Gate 1 CLI scanners (`gguf-radar 0.1.9`, `modelaudit 0.2.61`), stock baseline scans & remote pre-scans (`q4m-frontier-screen`) |
 | [sources/2026-12-06-hf-qwen4-mac-builds-catalog.md](sources/2026-12-06-hf-qwen4-mac-builds-catalog.md) | 2026-12-06 live Hugging Face catalog of Mac-runnable 4-bit & 6-bit Qwen4 builds (stock + abliterated/uncensored, MLX/GGUF/TFQ/JANG) |
 | [sources/2026-12-07-abliterated-weight-threat-screening-research.md](sources/2026-12-07-abliterated-weight-threat-screening-research.md) | 2026-12-07 weight threat-screening research for abliterated Qwen4 quants (ProjectDiscovery PoC, Microsoft AIRT scanner, 4-layer screening pipeline) — prerequisite for `q4m-frontier-abliterated` |
 | [sources/2026-12-06-spocks-research-desk-qwen4-update.md](sources/2026-12-06-spocks-research-desk-qwen4-update.md) | 2026-12-05/06 Spock's Research Desk update: Splash vs oMLX M5 Pro, nanoattention, Osaurus JANG, Qwen4 Harness Leaderboard, Looped Qwen4 (`unsupported`) |
@@ -51,8 +52,10 @@ Status: ✅ live · 🚧 stub / planned
 | [plans/2026-12-06-6bit-quality-eval.md](plans/2026-12-06-6bit-quality-eval.md) | Implementation plan for 6-bit quality & coding-agent evaluation (`q4m-baseline-quality`) |
 | [runbooks/](runbooks/README.md) | Operational procedures (incl. [wiki-lint](runbooks/wiki-lint.md)) |
 | [runbooks/daily-driver-splash-qwen4.md](runbooks/daily-driver-splash-qwen4.md) | Designated daily-driver runbook (`Splash 1.7.7 + DFlash2`, `UD-Q6_K_XL`, full 1M context) |
+| [runbooks/model-screening.md](runbooks/model-screening.md) | Gate 1 third-party checkpoint screening (`gguf-radar` + `modelaudit`) & runtime containment runbook |
 | [development/](development/README.md) | Developer guides, setup, post-mortems |
 | [benchmarks/](benchmarks/README.md) | E2E verification scenarios and benchmark runs |
+| [benchmarks/2026-12-10-8bit-cloudroom-gguf-eval.md](benchmarks/2026-12-10-8bit-cloudroom-gguf-eval.md) | Complete 8-bit evaluation (`Cloudroom-8bit` GGUF on `Splash 1.8.0` & `llama.cpp`, forensic rank-4 Heretic weight diff vs stock `UD-Q6_K_XL`, `hletrd` 8-bit MLX on `mlx-serve 26.12.2 --mtp`, `TensorFold 1.4.2` checks; `q4m-eval-8bit`) |
 | [benchmarks/2026-12-06-droid-byok-spike-quake-metal.md](benchmarks/2026-12-06-droid-byok-spike-quake-metal.md) | Sustained 973-request 7-phase Droid BYOK coding spike, playtest iterations & CodeGraph architectural audit (`spikes/quake-metal/`: 9,132-LOC Rust + Metal Quake FPS, 141/141 tests, 249.0 tok/s, audit + Qwen4 guidance lessons) |
 | [benchmarks/2026-12-06-splash-1m-max-context.md](benchmarks/2026-12-06-splash-1m-max-context.md) | Designated daily driver (`Splash 1.7.7 + DFlash2`) max-context scaling test up to `1,006,108` real tokens (4/4 retrieval, `140 tok/s`, 0 B spill) |
 | [benchmarks/2026-12-06-6bit-quality-eval.md](benchmarks/2026-12-06-6bit-quality-eval.md) | 5-suite 6-bit quality evaluation (greedy parity, tools, agent patches, coding `pass@1`, 36k/140k retrieval) across all 5 configs |

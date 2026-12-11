@@ -13,6 +13,21 @@ Timeline: `grep "^## \[" doc/log.md | head`.
 
 ---
 
+## [2026-12-11] decision | Completed 8-bit Cloudroom GGUF & hletrd MLX evaluation (`q4m-eval-8bit`); ADR-0001 retained on Splash 1.8.0
+
+- Built [`bench/gguf-forensic-diff.py`](../bench/gguf-forensic-diff.py) and ran a full 882-tensor dequantized + SVD forensic diff of `Cloudroom-8bit.gguf` vs stock `UD-Q6_K_XL`: proved `blk.40.*` (MTP) stripped, embeddings/routers/norms/layers `0–9` untouched, and layers `10–33` carry surgical **rank-4 Heretic orthogonalization** (`98.1%–98.8%` top-4 SVD energy) on `attn_output`, `ssm_out`, and `ffn_down_exps`.
+- Benchmarked `Cloudroom-8bit` on `Splash 1.8.0 + DFlash2` (`163–220 tok/s` `--weights original`, `252.6 tok/s` `--weights auto`, `41.30%` DFlash2 acceptance, `12/12` tool `none`, `11/12` tool `low`, `6/6` agent patches, `12/16` `none` / `14/16` `low` / `9/16` `high` coding, `4/4` 153k retrieval, `0/6` refusals) and `llama.cpp 2ed8d09` (`65.9 tok/s`), alongside a `Splash 1.8.0` stock `UD-Q6_K_XL` control (`308.3 tok/s` at 1.7k, +25% over `1.7.7`, `44.25%` acceptance).
+- Confirmed `TensorFold 1.4.2` refuses `.gguf` (`GGUF serving is coming`) and rejects `hletrd/Qwen4-35B-A3B-Uncensored-MLX-8bit` with `MissingTensor: model.layers.0.attn_hyper_connection.input_mix_weight_down.scales` (`weights.zig:116` requires quantized hyper-connections); evaluated Gate-1-clean `hletrd-mlx-8bit` (`modelaudit 187/187`) on `mlx-serve 26.12.2 --mtp` (`97–118 tok/s`, `12/12` tool calling `none`/`low`, `6/6` agent patches, `13/16` coding `none`/`low`, `4/4` 140k retrieval, `0/6` refusals).
+- Published [doc/benchmarks/2026-12-10-8bit-cloudroom-gguf-eval.md](benchmarks/2026-12-10-8bit-cloudroom-gguf-eval.md); retained ADR-0001 stock `UD-Q6_K_XL` on upgraded `Splash 1.8.0 + DFlash2` as trusted daily driver and closed `q4m-eval-8bit-engines`, `q4m-eval-8bit-bench`, `q4m-eval-8bit-verdict`, and `q4m-eval-8bit`.
+
+## [2026-12-10] progress | Completed Gate 1 model screening (`q4m-frontier-screen`) & 8-bit pre-flight (`q4m-eval-8bit-preflight`)
+
+- Installed `gguf-radar 0.1.9` and `modelaudit 0.2.61` via `uv tool` (Python 3.12), baseline-scanned cached `UD-Q6_K_XL` and `oQ6e-mtp`, and remote-prescanned shortlisted Cycle 2 abliterated GGUF & MLX repos ([2026-12-10-model-screening-cli-tooling.md](sources/2026-12-10-model-screening-cli-tooling.md)).
+- Published Gate 1 operational runbook in [doc/runbooks/model-screening.md](runbooks/model-screening.md) (exact commands, `.incomplete` cache gotcha, localhost-only containment).
+- Verified `Cloudroom-8bit.gguf` remote header: `CLEAN` on `gguf-radar`, benign 9-line `{%- generation -%}` `chat_template` delta vs stock `UD-Q6_K_XL`, all 80 MoE routers `F32` (100% Splash-compatible).
+- Upgraded **Splash `1.7.7 -> 1.8.0`** and **TensorFold `1.3.10 -> 1.4.2`**; verified TensorFold `1.4.2` admits 8-bit & 6-bit MLX `qwen4_exp` checkpoints natively, selecting `hletrd/Qwen4-35B-A3B-Uncensored-MLX-8bit` (0 `.py` files, Full-Hessian Block-OBS 8-bit + 90-tensor SVD abliteration) as the TensorFold 8-bit MLX comparison path.
+- Closed `q4m-frontier-screen` and `q4m-eval-8bit-preflight`; started `q4m-eval-8bit-engines`.
+
 ## [2026-12-10] progress | Problem-space analysis & plan for 8-bit Cloudroom GGUF evaluation (`q4m-eval-8bit`)
 
 - Researched [`davidondrej/Qwen4-35B-A3B-Cloudroom-GGUF`](https://huggingface.co/davidondrej/Qwen4-35B-A3B-Cloudroom-GGUF) (`8bit`: single-file 49.42 GiB, `FP16` trunk with rank-32 distillation LoRA + `Q8_0` MoE + `Q5_0` PLE, stripped MTP layer, Heretic-abliterated) and verified engine compatibility against source code.

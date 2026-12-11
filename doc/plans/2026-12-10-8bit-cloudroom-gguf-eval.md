@@ -1,7 +1,7 @@
 # Plan: 8-Bit Qwen4-35B-A3B Evaluation (`Cloudroom-8bit` GGUF on Splash & TensorFold Compatibility)
 
 - **Date:** 2026-12-10
-- **Status:** `Planning` (awaiting user approval before downloads / engine upgrades / benchmark runs)
+- **Status:** `Complete` (2026-12-11 — full findings published in [2026-12-10-8bit-cloudroom-gguf-eval.md](../benchmarks/2026-12-10-8bit-cloudroom-gguf-eval.md))
 - **Epic:** `q4m-eval-8bit` (cross-linked to Cycle 2 screening gates `q4m-frontier-screen`, `q4m-frontier-weight-diff`, and `q4m-frontier-tf`)
 - **Target checkpoint:** [`davidondrej/Qwen4-35B-A3B-Cloudroom-GGUF`](https://huggingface.co/davidondrej/Qwen4-35B-A3B-Cloudroom-GGUF) (`Qwen4-35B-A3B-Cloudroom-8bit.gguf`, rev `ba448e06`, `53,059,473,024` B / `49.42 GiB`)
 - **Comparison anchor:** [ADR-0001](../decisions/ADR-0001-qwen4-35b-a3b-6bit-m5-max-default.md) (`Splash + DFlash2` on `unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL`)
@@ -79,10 +79,10 @@ Determine whether an 8-bit quantization of `Qwen4-35B-A3B` — specifically **`d
 
 Epic: `q4m-eval-8bit`
 
-- [ ] **`q4m-eval-8bit-preflight` (P1, blocked by `q4m-frontier-screen`):** Remote-prescan `Cloudroom-8bit.gguf` with `gguf-radar`, inspect GGUF tensor dtypes for Splash compatibility (`routerType` / `Q5_0` PLE / `F16` trunk), and finalize TensorFold 8-bit checkpoint strategy.
-- [ ] **`q4m-eval-8bit-engines` (P2, blocked by `q4m-eval-8bit-preflight`):** Upgrade `Splash` to `1.8.0` (and `TensorFold` to `1.4.2`), download + SHA-256/local-scan `Cloudroom-8bit.gguf`, and pass `bench/smoke-test.py` across Splash, `llama.cpp` oracle, and TensorFold.
-- [ ] **`q4m-eval-8bit-bench` (P2, blocked by `q4m-eval-8bit-engines`):** Execute `bench/openai-bench.py` (`macmon` + `/status` DFlash2 acceptance) and `bench/quality-eval.py` (Suites 1–5 + refusal sanity check) on `Cloudroom-8bit` vs. `UD-Q6_K_XL` (`Splash 1.8.0` control).
-- [ ] **`q4m-eval-8bit-verdict` (P2, blocked by `q4m-eval-8bit-bench`):** Synthesize 8-bit vs. 6-bit Pareto report in `doc/benchmarks/2026-12-10-8bit-cloudroom-gguf-eval.md`, update wiki pages, and record ADR-0001 recommendation.
+- [x] **`q4m-eval-8bit-preflight` (P1, CLOSED):** Remote-prescanned `Cloudroom-8bit.gguf` (`CLEAN`), verified F32 MoE routers + `Q5_0` PLE + `F16`/`BF16` trunk, confirmed TensorFold `1.4.2` GGUF refusal and selected `hletrd/Qwen4-35B-A3B-Uncensored-MLX-8bit`.
+- [x] **`q4m-eval-8bit-engines` (P2, CLOSED):** Upgraded Splash `1.8.0` & TensorFold `1.4.2`; Gate-1 verified & forensic-diffed `Cloudroom-8bit.gguf`; Gate-1 verified `hletrd-mlx-8bit` (`187/187` clean); passed smoke tests on Splash `1.8.0` (`Cloudroom-8bit` + `UD-Q6_K_XL`), `llama.cpp`, and `mlx-serve 26.12.2 --mtp`; confirmed TensorFold `1.4.2` GGUF refusal & `MissingTensor` on unquantized BF16 hyper-connections (`weights.zig:116`).
+- [x] **`q4m-eval-8bit-bench` (P2, CLOSED):** Completed full 1.7k–138k speed sweeps (`macmon` + speculative acceptance) and 5-suite `quality-eval.py` + 6-prompt refusal probe on `Cloudroom-8bit` (`Splash 1.8.0`), stock `UD-Q6_K_XL` (`Splash 1.8.0` control), and `hletrd-mlx-8bit` (`mlx-serve 26.12.2 --mtp`).
+- [x] **`q4m-eval-8bit-verdict` (P2, CLOSED):** Published [doc/benchmarks/2026-12-10-8bit-cloudroom-gguf-eval.md](../benchmarks/2026-12-10-8bit-cloudroom-gguf-eval.md), updated wiki, and retained ADR-0001 stock `UD-Q6_K_XL` on upgraded `Splash 1.8.0 + DFlash2` as the trusted daily driver.
 
 ## Open Decisions Needed Before Execution
 

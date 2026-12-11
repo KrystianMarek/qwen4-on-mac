@@ -13,6 +13,7 @@ These are living documents — update them when configuration changes.
 | Runbook | Description |
 |---------|-------------|
 | [daily-driver-splash-qwen4.md](daily-driver-splash-qwen4.md) | Designated daily-driver launch, verification, sampling policy, and fallback recipes (`Splash 1.7.7 + DFlash2`, `UD-Q6_K_XL`, 1M context) |
+| [model-screening.md](model-screening.md) | Gate 1 third-party checkpoint intake (`gguf-radar` + `modelaudit`), integrity verification, and localhost runtime containment |
 | [wiki-lint.md](wiki-lint.md) | Health-check the `doc/` LLM Wiki: freshness, contradictions, orphans, coverage, ticket↔wiki consistency |
 
 ## Runbook Template
