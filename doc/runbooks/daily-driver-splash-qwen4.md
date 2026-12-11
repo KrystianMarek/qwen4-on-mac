@@ -113,20 +113,24 @@ Splash ships a native SwiftUI macOS app (`Splash.dmg`, macOS 26.4+, Apple M3+) t
 
 1. **Install:** Download [`Splash.dmg`](https://github.com/incoai/splash/releases/latest/download/Splash.dmg) from the latest GitHub release and drag `Splash.app` into `/Applications`.
 2. **Menu Bar widget:** Even after closing the main window, Splash stays in the macOS menu bar with a live serving indicator and popover to **Start, Stop, or Switch models**, monitor warmup/sleep/recovery, and copy the API URL.
-3. **Configure the designated local 6-bit model (zero re-download):**
-   - `Splash.app` only auto-detects Hub-cached models unless a local folder is registered under `ai.inco.splash` (`localModels` + `localModelFiles`). Quit `Splash.app` first, then either add them in the UI (**Server** screen → **Add Local Model** → `~/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL`, attach draft `~/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2`) or apply the exact ADR-0001 config in one command:
+3. **Configure the designated local models (`UD-Q6_K_XL` + optional `cloudroom-8bit`, zero re-download):**
+   - `Splash.app` (`1.8.0+`) only auto-detects Hub-cached models unless local folders are registered under `ai.inco.splash` (`localModels` + `localModelFiles`). Quit `Splash.app` first, then either add them in the UI (**Server** screen → **Add Local Model**) or apply the exact ADR-0001 config (with `cloudroom-8bit` also selectable in the GUI switcher, both using `RadixArk-Qwen4-35B-A3B-Dflash2`) in one command:
 
      ```bash
      python3 - <<'PY'
      import os, plistlib, subprocess
      # Home-relative paths (portable, no hardcoded username); expanduser()
      # resolves ~ to the current user's home at runtime for the plist.
-     MODEL = os.path.expanduser("~/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL")
+     UD_Q6 = os.path.expanduser("~/.local/share/qwen4-models/unsloth-UD-Q6_K_XL/UD-Q6_K_XL")
+     CLOUDROOM = os.path.expanduser("~/.local/share/qwen4-models/cloudroom-8bit")
      DRAFT = os.path.expanduser("~/.local/share/qwen4-models/RadixArk-Qwen4-35B-A3B-Dflash2")
      prefs = plistlib.loads(subprocess.check_output(["defaults", "export", "ai.inco.splash", "-"]))
-     prefs["localModels"] = [MODEL]
-     prefs["model"] = MODEL
-     prefs["localModelFiles"] = {MODEL: {"draft": DRAFT}}
+     prefs["localModels"] = [UD_Q6, CLOUDROOM]
+     prefs["model"] = UD_Q6
+     prefs["localModelFiles"] = {
+         UD_Q6: {"draft": DRAFT},
+         CLOUDROOM: {"draft": DRAFT},
+     }
      prefs["launchOptions"] = {
          "--max-context": "1048576",
          "--max-concurrent-requests": "8",
@@ -141,7 +145,7 @@ Splash ships a native SwiftUI macOS app (`Splash.dmg`, macOS 26.4+, Apple M3+) t
      PY
      ```
 
-   - Reopen `Splash.app`: the model appears pre-selected as **`UD-Q6_K_XL`** (served as both `local/UD-Q6_K_XL` and alias `qwen4`) with DFlash2 attached and all ADR-0001 launch options set. Click **Start** (starts offline in ~3–5 s with zero downloads).
+   - Reopen `Splash.app` (`1.8.0`): **`UD-Q6_K_XL`** stays pre-selected as the trusted daily driver, and **`cloudroom-8bit`** is directly selectable in the model switcher with `RadixArk DFlash2` and the same `1024K` / `--thinking-token-budget 2048` / `--served-model-name qwen4` launch options (both start offline with zero downloads). Keep `cloudroom-8bit` localhost-only without coding-agent secrets per [model-screening.md](model-screening.md).
    - *(Optional Exact BF16 mode under **Launch Options → Advanced**)*: **KV cache** `16-bit`, **Cached state** `Exact`.
    - Built-in tabs also provide a native **Chat** window, **Server Logs + Embedded Terminal** drawer (`Cmd+J`), and one-click agent launchers.
 
